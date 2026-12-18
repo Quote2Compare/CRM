@@ -598,17 +598,26 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
   </div>
 </div>`;
 
-        await sendRawEmail({
-          to: toList,
-          subject: `New Lead Questionnaire — ${clientName} (${insuranceType})`,
-          html,
-        });
+        // Send to each recipient individually
+        for (const recipient of toList) {
+          try {
+            await sendRawEmail({
+              to: recipient,
+              subject: `New Lead Questionnaire — ${clientName} (${insuranceType})`,
+              html,
+            });
+            console.log(`[publicLead] Questionnaire sent to ${recipient}`);
+          } catch (err) {
+            console.error(`[publicLead] Email FAILED for ${recipient}:`, err.message);
+            emailError = err.message;
+          }
+        }
 
         emailSent = true;
         emailsSentTo = toList;
       } catch (err) {
         emailError = err.message;
-        console.warn('[publicLead] Email failed:', err.message);
+        console.error('[publicLead] Email build/send failed:', err.message);
       }
     }
   }

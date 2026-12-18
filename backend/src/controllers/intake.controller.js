@@ -329,14 +329,18 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
       filledBy:    'client',
     });
 
-    try {
-      await sendRawEmail({
-        to:      toList,
-        subject: `Client Application — ${lead.clientName} (${lead.insuranceType}) · ${lead.leadId}`,
-        html,
-      });
-    } catch (err) {
-      console.error('[intake] Questionnaire email FAILED:', err.message);
+    // Send to each recipient individually to avoid Resend array restrictions
+    for (const recipient of toList) {
+      try {
+        await sendRawEmail({
+          to:      recipient,
+          subject: `Client Application — ${lead.clientName} (${lead.insuranceType}) · ${lead.leadId}`,
+          html,
+        });
+        console.log(`[intake] Questionnaire email sent to ${recipient}`);
+      } catch (err) {
+        console.error(`[intake] Questionnaire email FAILED for ${recipient}:`, err.message);
+      }
     }
   }
 
@@ -403,11 +407,19 @@ export const selfSubmitIntake = asyncHandler(async (req, res) => {
     filledBy: 'producer',
   });
 
-  await sendRawEmail({
-    to:      toList,
-    subject: `Insurance Application — ${lead.clientName} (${lead.insuranceType}) · ${lead.leadId}`,
-    html,
-  });
+  // Send to each recipient individually
+  for (const recipient of toList) {
+    try {
+      await sendRawEmail({
+        to:      recipient,
+        subject: `Insurance Application — ${lead.clientName} (${lead.insuranceType}) · ${lead.leadId}`,
+        html,
+      });
+      console.log(`[intake] Self-submit questionnaire sent to ${recipient}`);
+    } catch (err) {
+      console.error(`[intake] Self-submit email FAILED for ${recipient}:`, err.message);
+    }
+  }
 
   // ── Thank-you email to client ──────────────────────────────
   if (lead.email) {
