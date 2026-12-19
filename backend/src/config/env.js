@@ -39,24 +39,18 @@ export const config = {
 
   smtp: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '465', 10),
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
     secure: process.env.SMTP_SECURE === 'true',
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
     fromName: process.env.SMTP_FROM_NAME || 'Oracle RMS London North',
-    fromAddress: process.env.SMTP_FROM_ADDRESS || 'noreply@brokerage.com',
+    fromAddress: process.env.SMTP_FROM_ADDRESS || 'noreply@quote2compare.in',
   },
 
   resend: {
     apiKey: process.env.RESEND_API_KEY || '',
-    fromAddress: process.env.RESEND_FROM_ADDRESS || process.env.SMTP_FROM_ADDRESS || 'noreply@brokerage.com',
-    fromName: process.env.RESEND_FROM_NAME || process.env.SMTP_FROM_NAME || 'Oracle RMS London North',
-  },
-
-  brevo: {
-    apiKey: process.env.BREVO_API_KEY || '',
-    fromAddress: process.env.SMTP_FROM_ADDRESS || 'noreply@brokerage.com',
-    fromName: process.env.SMTP_FROM_NAME || 'Oracle RMS London North',
+    fromAddress: process.env.RESEND_FROM_ADDRESS || 'noreply@quote2compare.in',
+    fromName: process.env.RESEND_FROM_NAME || 'Oracle RMS London North',
   },
 
   upload: {
@@ -65,7 +59,7 @@ export const config = {
   },
 
   defaults: {
-    adminEmail: process.env.DEFAULT_ADMIN_EMAIL || 'admin@brokerage.com',
+    adminEmail: process.env.DEFAULT_ADMIN_EMAIL || 'admin@quote2compare.in',
     adminPassword: process.env.DEFAULT_ADMIN_PASSWORD || 'ChangeMe123!',
   },
 };
