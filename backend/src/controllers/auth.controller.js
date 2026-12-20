@@ -197,9 +197,9 @@ export const login = asyncHandler(async (req, res) => {
   });
 
   // Send email in background AFTER response is sent
-  sendOtpEmail(user, otp).catch((err) => {
-    console.warn(`[auth] OTP email failed for ${user.email}: ${err.message}`);
-  });
+  sendOtpEmail(user, otp)
+    .then(() => console.log(`[auth] OTP email sent successfully to ${user.email}`))
+    .catch((err) => console.error(`[auth] OTP email FAILED for ${user.email}: ${err.message}`));
 });
 
 // ── POST /auth/verify-otp ──────────────────────────────────────
@@ -287,9 +287,9 @@ export const resendOtp = asyncHandler(async (req, res) => {
   // Respond immediately, send email in background
   res.json({ message: 'A new OTP has been sent to your email.' });
 
-  sendOtpEmail(user, otp).catch((err) => {
-    console.warn(`[auth] OTP resend email failed for ${user.email}: ${err.message}`);
-  });
+  sendOtpEmail(user, otp)
+    .then(() => console.log(`[auth] OTP resend sent successfully to ${user.email}`))
+    .catch((err) => console.error(`[auth] OTP resend FAILED for ${user.email}: ${err.message}`));
 });
 
 // ── POST /auth/logout ──────────────────────────────────────────
