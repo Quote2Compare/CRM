@@ -53,6 +53,12 @@ export const config = {
     fromName: process.env.RESEND_FROM_NAME || 'Oracle RMS London North',
   },
 
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || '',
+    fromAddress: process.env.BREVO_FROM_ADDRESS || process.env.SMTP_FROM_ADDRESS || 'noreply@quote2compare.in',
+    fromName: process.env.BREVO_FROM_NAME || process.env.SMTP_FROM_NAME || 'Oracle RMS London North',
+  },
+
   upload: {
     dir: process.env.UPLOAD_DIR || './uploads',
     maxUploadMb: parseInt(process.env.MAX_UPLOAD_MB || '15', 10),

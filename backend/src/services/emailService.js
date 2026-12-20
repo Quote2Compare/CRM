@@ -1,6 +1,18 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
+import * as SibApiV3Sdk from '@getbrevo/brevo';
 import { config } from '../config/env.js';
+
+// ── Brevo API client ──────────────────────────────────────────
+let brevoApiInstance = null;
+function getBrevoClient() {
+  if (!brevoApiInstance && config.brevo.apiKey) {
+    const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
+    apiInstance.authentications['api-key'].apiKey = config.brevo.apiKey;
+    brevoApiInstance = apiInstance;
+  }
+  return brevoApiInstance;
+}
 
 // ── Resend client ─────────────────────────────────────────────
 let resendClient = null;
@@ -30,7 +42,8 @@ function getTransporter() {
 /**
  * Send email:
  * 1. Resend API (if RESEND_API_KEY set)
- * 2. SMTP nodemailer (fallback)
+ * 2. Brevo API (if BREVO_API_KEY set)
+ * 3. SMTP nodemailer (fallback)
  */
 export async function sendRawEmail({ to, cc = [], bcc = [], subject, html, text }) {
   const toList = Array.isArray(to) ? to : [to];
@@ -52,7 +65,22 @@ export async function sendRawEmail({ to, cc = [], bcc = [], subject, html, text 
     return { messageId: result.data?.id || 'resend-ok' };
   }
 
-  // ── 2. SMTP fallback ─────────────────────────────────────────
+  // ── 2. Brevo API ─────────────────────────────────────────────
+  const brevo = getBrevoClient();
+  if (brevo) {
+    const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+    sendSmtpEmail.sender      = { name: config.brevo.fromName, email: config.brevo.fromAddress };
+    sendSmtpEmail.to          = toList.map((e) => ({ email: e }));
+    sendSmtpEmail.cc          = cc.length  ? cc.map((e)  => ({ email: e })) : undefined;
+    sendSmtpEmail.bcc         = bcc.length ? bcc.map((e) => ({ email: e })) : undefined;
+    sendSmtpEmail.subject     = subject;
+    sendSmtpEmail.htmlContent = html;
+    sendSmtpEmail.textContent = text || htmlToText(html);
+    const result = await brevo.sendTransacEmail(sendSmtpEmail);
+    return { messageId: result?.body?.messageId || 'brevo-ok' };
+  }
+
+  // ── 3. SMTP fallback ─────────────────────────────────────────
   const t    = getTransporter();
   const from = `"${config.smtp.fromName}" <${config.smtp.fromAddress}>`;
   const info = await t.sendMail({
@@ -69,6 +97,7 @@ export async function sendRawEmail({ to, cc = [], bcc = [], subject, html, text 
 
 export async function verifySmtp() {
   if (config.resend.apiKey) return { ok: true, message: 'Resend API configured — HTTP email ready.' };
+  if (config.brevo.apiKey)  return { ok: true, message: 'Brevo API configured — HTTP email ready.' };
 
   try {
     const t = getTransporter();
@@ -86,11 +115,12 @@ export async function verifySmtp() {
 
 export function getFromAddress() {
   if (config.resend.apiKey) return `"${config.resend.fromName}" <${config.resend.fromAddress}>`;
+  if (config.brevo.apiKey)  return `"${config.brevo.fromName}" <${config.brevo.fromAddress}>`;
   return `"${config.smtp.fromName}" <${config.smtp.fromAddress}>`;
 }
 
 // Log which provider is active on startup
-const activeProvider = config.resend.apiKey ? 'Resend' : `SMTP (${config.smtp.host}:${config.smtp.port})`;
+const activeProvider = config.resend.apiKey ? 'Resend' : config.brevo.apiKey ? 'Brevo' : `SMTP (${config.smtp.host}:${config.smtp.port})`;
 console.log(`[email] Active provider: ${activeProvider}`);
 
 export function htmlToText(html = '') {
