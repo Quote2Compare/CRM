@@ -1,17 +1,15 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
-import * as SibApiV3Sdk from '@getbrevo/brevo';
+import { BrevoClient } from '@getbrevo/brevo';
 import { config } from '../config/env.js';
 
 // ── Brevo API client ──────────────────────────────────────────
-let brevoApiInstance = null;
+let brevoClient = null;
 function getBrevoClient() {
-  if (!brevoApiInstance && config.brevo.apiKey) {
-    const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
-    apiInstance.authentications['api-key'].apiKey = config.brevo.apiKey;
-    brevoApiInstance = apiInstance;
+  if (!brevoClient && config.brevo.apiKey) {
+    brevoClient = new BrevoClient({ apiKey: config.brevo.apiKey });
   }
-  return brevoApiInstance;
+  return brevoClient;
 }
 
 // ── Resend client ─────────────────────────────────────────────
@@ -68,16 +66,16 @@ export async function sendRawEmail({ to, cc = [], bcc = [], subject, html, text 
   // ── 2. Brevo API ─────────────────────────────────────────────
   const brevo = getBrevoClient();
   if (brevo) {
-    const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
-    sendSmtpEmail.sender      = { name: config.brevo.fromName, email: config.brevo.fromAddress };
-    sendSmtpEmail.to          = toList.map((e) => ({ email: e }));
-    sendSmtpEmail.cc          = cc.length  ? cc.map((e)  => ({ email: e })) : undefined;
-    sendSmtpEmail.bcc         = bcc.length ? bcc.map((e) => ({ email: e })) : undefined;
-    sendSmtpEmail.subject     = subject;
-    sendSmtpEmail.htmlContent = html;
-    sendSmtpEmail.textContent = text || htmlToText(html);
-    const result = await brevo.sendTransacEmail(sendSmtpEmail);
-    return { messageId: result?.body?.messageId || 'brevo-ok' };
+    const result = await brevo.transactionalEmails.sendTransacEmail({
+      sender:      { name: config.brevo.fromName, email: config.brevo.fromAddress },
+      to:          toList.map((e) => ({ email: e })),
+      cc:          cc.length  ? cc.map((e)  => ({ email: e })) : undefined,
+      bcc:         bcc.length ? bcc.map((e) => ({ email: e })) : undefined,
+      subject,
+      htmlContent: html,
+      textContent: text || htmlToText(html),
+    });
+    return { messageId: result?.messageId || 'brevo-ok' };
   }
 
   // ── 3. SMTP fallback ─────────────────────────────────────────
