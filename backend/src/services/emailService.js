@@ -66,13 +66,15 @@ export async function sendRawEmail({ to, cc = [], bcc = [], subject, html, text 
   // ── 2. Brevo API ─────────────────────────────────────────────
   const brevo = getBrevoClient();
   if (brevo) {
+    // Ensure HTML is clean ASCII-safe string for Brevo
+    const safeHtml = Buffer.from(html, 'utf8').toString('utf8');
     const result = await brevo.transactionalEmails.sendTransacEmail({
       sender:      { name: config.brevo.fromName, email: config.brevo.fromAddress },
       to:          toList.map((e) => ({ email: e })),
       cc:          cc.length  ? cc.map((e)  => ({ email: e })) : undefined,
       bcc:         bcc.length ? bcc.map((e) => ({ email: e })) : undefined,
       subject,
-      htmlContent: html,
+      htmlContent: safeHtml,
       textContent: text || htmlToText(html),
     });
     return { messageId: result?.messageId || 'brevo-ok' };
