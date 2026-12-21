@@ -24,7 +24,7 @@ function hashOtp(otp) {
 
 /**
  * Sign a short-lived "pre-auth" token that only unlocks the verify-otp endpoint.
- * It carries NO role/access — just the user id and a "otp_pending" flag.
+ * It carries NO role/access - just the user id and a "otp_pending" flag.
  */
 function signOtpToken(userId) {
   return jwt.sign(
@@ -134,7 +134,7 @@ async function sendOtpEmail(user, otp) {
         <tr>
           <td style="padding:14px 28px;text-align:center;">
             <p style="margin:0;color:#9CA3AF;font-size:11px;">
-              Oracle RMS London North &nbsp;&middot;&nbsp; Private system &nbsp;&middot;&nbsp; Authorised users only
+              Oracle RMS London North &nbsp;-&nbsp; Private system &nbsp;-&nbsp; Authorised users only
             </p>
           </td>
         </tr>
@@ -147,7 +147,7 @@ async function sendOtpEmail(user, otp) {
 
   await sendRawEmail({
     to: user.email,
-    subject: `${otp} — Your Oracle RMS login code`,
+    subject: `${otp} - Your Oracle RMS login code`,
     html,
   });
 }
@@ -168,7 +168,7 @@ export const forgotPasswordValidation = [
 ];
 
 // ── POST /auth/login ───────────────────────────────────────────
-// Step 1: verify password &rarr; send OTP &rarr; return otpToken (not a full session)
+// Step 1: verify password  send OTP  return otpToken (not a full session)
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
@@ -185,10 +185,10 @@ export const login = asyncHandler(async (req, res) => {
   user.otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
   await user.save();
 
-  // Log OTP only in development (never in production — defeats MFA)
+  // Log OTP only in development (never in production - defeats MFA)
   if (isDev) console.log(`[auth] OTP for ${user.email} : ${otp}`);
 
-  // Return otpToken IMMEDIATELY — don't wait for email delivery
+  // Return otpToken IMMEDIATELY - don't wait for email delivery
   const otpToken = signOtpToken(user._id);
   res.json({
     message: 'OTP sent to your registered email address.',
@@ -203,7 +203,7 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 // ── POST /auth/verify-otp ──────────────────────────────────────
-// Step 2: verify OTP &rarr; issue real accessToken + refreshToken
+// Step 2: verify OTP  issue real accessToken + refreshToken
 export const verifyOtp = asyncHandler(async (req, res) => {
   const { otpToken, otp } = req.body;
 
@@ -228,7 +228,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     throw unauthorized('Incorrect OTP. Please try again.');
   }
 
-  // OTP valid — clear it (single use)
+  // OTP valid - clear it (single use)
   user.otpHash = null;
   user.otpExpires = null;
   user.lastLoginAt = new Date();
@@ -311,7 +311,7 @@ export const logout = asyncHandler(async (req, res) => {
 
 // ── POST /auth/refresh ─────────────────────────────────────────
 export const refresh = asyncHandler(async (req, res) => {
-  // Only accept refresh token from httpOnly cookie — never from body (security)
+  // Only accept refresh token from httpOnly cookie - never from body (security)
   const token = req.cookies?.refreshToken;
   if (!token) throw unauthorized('Refresh token required.');
 
@@ -362,7 +362,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   try {
     await sendRawEmail({
       to: user.email,
-      subject: 'Oracle RMS London North — Password Reset',
+      subject: 'Oracle RMS London North - Password Reset',
       html: `<div style="font-family:Arial,sans-serif;padding:24px;color:#1e293b;">
         <h2>Password Reset Request</h2>
         <p>You requested a password reset for your Oracle RMS London North CRM account.</p>
@@ -379,7 +379,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
 // ── GET /auth/me ───────────────────────────────────────────────
 export const me = asyncHandler(async (req, res) => {
-  // req.user is already attached by protect middleware — no extra DB hit needed
+  // req.user is already attached by protect middleware - no extra DB hit needed
   res.json({ user: req.user.toSafeObject() });
 });
 

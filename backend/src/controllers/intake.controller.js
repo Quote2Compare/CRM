@@ -42,10 +42,10 @@ function buildIntakeEmailHtml({ lead, producer, questionnaire, subType, filledBy
     <tr><td style="background:linear-gradient(135deg,#1E1B4B 0%,#3730A3 50%,#4F46E5 100%);padding:26px 32px;">
       <table width="100%" cellpadding="0" cellspacing="0"><tr>
         <td>
-          <p style="margin:0 0 2px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
+          <p style="margin:0 0 2px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
           <h1 style="margin:0;color:#fff;font-size:20px;font-weight:800;">Insurance Application Received</h1>
           <p style="margin:6px 0 0;color:#C7D2FE;font-size:12px;">
-            Questionnaire responses — not stored in CRM &nbsp;${filledByBadge}
+            Questionnaire responses - not stored in CRM &nbsp;${filledByBadge}
           </p>
         </td>
         <td style="text-align:right;vertical-align:top;">
@@ -62,9 +62,9 @@ function buildIntakeEmailHtml({ lead, producer, questionnaire, subType, filledBy
       <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.08em;">Client Details</p>
       <table width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;overflow:hidden;border:1px solid #E5E7EB;font-size:13px;">
         <tr style="background:#EEF2FF;"><td style="padding:9px 16px;font-weight:700;color:#374151;width:40%;border-bottom:1px solid #E5E7EB;">Name</td><td style="padding:9px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(lead.clientName)}</td></tr>
-        <tr style="background:#F9FAFB;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Phone</td><td style="padding:9px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(lead.phone || '—')}</td></tr>
-        <tr style="background:#EEF2FF;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Email</td><td style="padding:9px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(lead.email || '—')}</td></tr>
-        <tr style="background:#F9FAFB;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Insurance Type</td><td style="padding:9px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(lead.insuranceType || '—')}${subType ? ` <span style="color:#6366F1;font-size:12px;">— ${escHtml(subType)}</span>` : ''}</td></tr>
+        <tr style="background:#F9FAFB;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Phone</td><td style="padding:9px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(lead.phone || '-')}</td></tr>
+        <tr style="background:#EEF2FF;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Email</td><td style="padding:9px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(lead.email || '-')}</td></tr>
+        <tr style="background:#F9FAFB;"><td style="padding:9px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Insurance Type</td><td style="padding:9px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(lead.insuranceType || '-')}${subType ? ` <span style="color:#6366F1;font-size:12px;">- ${escHtml(subType)}</span>` : ''}</td></tr>
         <tr style="background:#EEF2FF;"><td style="padding:9px 16px;font-weight:700;color:#374151;">Producer</td><td style="padding:9px 16px;color:#111827;">${escHtml(producer.firstName)} ${escHtml(producer.lastName)}</td></tr>
       </table>
     </td></tr>
@@ -85,7 +85,7 @@ function buildIntakeEmailHtml({ lead, producer, questionnaire, subType, filledBy
     <tr><td style="padding:18px 32px 22px;border-top:1px solid #E5E7EB;margin-top:20px;">
       <table width="100%" cellpadding="0" cellspacing="0"><tr>
         <td style="font-size:11px;color:#9CA3AF;"><strong style="color:#6B7280;">Submitted:</strong> ${new Date().toLocaleString('en-CA')}</td>
-        <td style="text-align:right;font-size:11px;color:#9CA3AF;">Oracle RMS London North &middot; Authorised use only</td>
+        <td style="text-align:right;font-size:11px;color:#9CA3AF;">Oracle RMS London North - Authorised use only</td>
       </tr></table>
     </td></tr>
 
@@ -146,7 +146,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
 
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Insurance Application Form</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Please complete your insurance questionnaire</p>
     </td></tr>
@@ -161,7 +161,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
       </p>
 
       <a href="${intakeUrl}" style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.02em;">
-        Start Application &rarr;
+        Start Application 
       </a>
 
       <p style="color:#9CA3AF;font-size:12px;margin:20px 0 0;">
@@ -171,7 +171,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
     </td></tr>
 
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North &middot; Private &middot; Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North - Private - Authorised use only</p>
     </td></tr>
 
   </table>
@@ -181,7 +181,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
 
   await sendRawEmail({
     to: clientEmail,
-    subject: `Insurance Application — ${lead.insuranceType || 'Oracle RMS'} &middot; Action Required`,
+    subject: `Insurance Application - ${lead.insuranceType || 'Oracle RMS'} - Action Required`,
     html,
   }).then(() => {
     console.log(`[intake] Intake link email sent to ${clientEmail}`);
@@ -198,8 +198,8 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   GET /intake/:token (PUBLIC — no auth)
-   Client opens the link — verify token, return lead info + questions
+   GET /intake/:token (PUBLIC - no auth)
+   Client opens the link - verify token, return lead info + questions
 ══════════════════════════════════════════════════════════════ */
 export const verifyIntakeToken = asyncHandler(async (req, res) => {
   const record = await IntakeToken.findOne({ token: req.params.token })
@@ -238,7 +238,7 @@ export const verifyIntakeToken = asyncHandler(async (req, res) => {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   POST /intake/:token/submit (PUBLIC — no auth)
+   POST /intake/:token/submit (PUBLIC - no auth)
    Client submits the form
 ══════════════════════════════════════════════════════════════ */
 export const submitIntakeForm = asyncHandler(async (req, res) => {
@@ -305,7 +305,7 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
     toAddresses.add(record.producerId.email);
   } else {
     // Fallback: load producer email from lead's assignedProducer
-    console.warn('[intake] producerId.email missing — trying lead.assignedProducer');
+    console.warn('[intake] producerId.email missing - trying lead.assignedProducer');
     if (lead.assignedProducer) {
       const producerFallback = await (await import('../models/User.js')).default
         .findById(lead.assignedProducer).select('email').lean();
@@ -336,7 +336,7 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
       try {
         await sendRawEmail({
           to:      recipient,
-          subject: `Client Application — ${lead.clientName} (${lead.insuranceType}) &middot; ${lead.leadId}`,
+          subject: `Client Application - ${lead.clientName} (${lead.insuranceType}) - ${lead.leadId}`,
           html,
         });
         console.log(`[intake] Questionnaire email sent to ${recipient}`);
@@ -356,14 +356,14 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
     try {
       await sendRawEmail({
         to:      clientEmail,
-        subject: `Thank You — Your Insurance Application Has Been Received`,
+        subject: `Thank You - Your Insurance Application Has Been Received`,
         html: buildClientThankYouHtml({ clientName: lead.clientName, producerName }),
       });
     } catch (err) {
       console.error('[intake] Thank-you email to client FAILED:', err.message);
     }
   } else {
-    console.warn('[intake] Skipping thank-you email — no client email on lead', lead.leadId);
+    console.warn('[intake] Skipping thank-you email - no client email on lead', lead.leadId);
   }
 
   res.json({
@@ -414,7 +414,7 @@ export const selfSubmitIntake = asyncHandler(async (req, res) => {
     try {
       await sendRawEmail({
         to:      recipient,
-        subject: `Insurance Application — ${lead.clientName} (${lead.insuranceType}) &middot; ${lead.leadId}`,
+        subject: `Insurance Application - ${lead.clientName} (${lead.insuranceType}) - ${lead.leadId}`,
         html,
       });
       console.log(`[intake] Self-submit questionnaire sent to ${recipient}`);
@@ -427,7 +427,7 @@ export const selfSubmitIntake = asyncHandler(async (req, res) => {
   if (lead.email) {
     await sendRawEmail({
       to:      lead.email,
-      subject: `Thank You — Your Insurance Application Has Been Received`,
+      subject: `Thank You - Your Insurance Application Has Been Received`,
       html: buildClientThankYouHtml({
         clientName:   lead.clientName,
         producerName: `${producer.firstName} ${producer.lastName}`,
@@ -477,7 +477,7 @@ function buildClientThankYouHtml({ clientName, producerName }) {
   <tr><td align="center">
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Application Received</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Thank you for choosing Oracle RMS</p>
     </td></tr>
@@ -492,7 +492,7 @@ function buildClientThankYouHtml({ clientName, producerName }) {
       </p>
     </td></tr>
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North &middot; Private &middot; Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North - Private - Authorised use only</p>
     </td></tr>
   </table>
   </td></tr>
