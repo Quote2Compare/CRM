@@ -477,15 +477,15 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                     tag="Saves to Database"
                     tagColor="indigo"
                   />
-                  {/* Subtype selector — shown here if available */}
-                  <div className="grid grid-cols-1 gap-2">
+                  <div className="grid grid-cols-2 gap-3">
                     {policyTypes.map((pt) => {
                       const isExpanded = insuranceType === pt.type;
+                      const theme = typeTheme(pt.type);
                       return (
                         <div key={pt.type}
-                          className={`rounded-xl border-2 overflow-hidden transition-all
-                            ${isExpanded ? 'border-indigo-500' : 'border-gray-200'}`}>
-                          {/* Type header — click to expand */}
+                          className={`rounded-2xl border-2 overflow-hidden transition-all duration-200 cursor-pointer
+                            ${isExpanded ? `${theme.border} shadow-lg` : 'border-gray-100 hover:border-gray-300 hover:shadow-md'}`}>
+                          {/* Type card */}
                           <button
                             onClick={() => {
                               if (insuranceType === pt.type) {
@@ -496,45 +496,42 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                                 setSubType('');
                               }
                             }}
-                            className={`w-full flex items-center justify-between p-4 text-left transition-all
-                              ${isExpanded ? 'bg-indigo-50' : 'bg-white hover:bg-gray-50'}`}
+                            className={`w-full p-4 text-left transition-all
+                              ${isExpanded ? theme.bg : 'bg-white hover:bg-gray-50'}`}
                           >
-                            <div className="flex items-center gap-3">
-                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0
-                                ${isExpanded ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                            <div className="flex flex-col items-center text-center gap-2">
+                              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm
+                                ${isExpanded ? theme.iconBg : 'bg-gray-50'}`}>
                                 {typeEmoji(pt.type)}
                               </div>
                               <div>
-                                <p className={`font-semibold ${isExpanded ? 'text-indigo-700' : 'text-gray-900'}`}>
+                                <p className={`font-bold text-sm leading-tight
+                                  ${isExpanded ? theme.text : 'text-gray-800'}`}>
                                   {pt.type}
                                 </p>
-                                {!isExpanded && (
-                                  <p className="text-xs text-gray-400">{pt.subtypes?.join(' · ')}</p>
-                                )}
-                                {isExpanded && subType && (
-                                  <p className="text-xs text-indigo-500 font-medium">Subtype: {subType}</p>
+                                {isExpanded && subType ? (
+                                  <p className={`text-xs font-semibold mt-0.5 ${theme.text}`}>✓ {subType}</p>
+                                ) : (
+                                  <p className="text-xs text-gray-400 mt-0.5 leading-tight">
+                                    {pt.subtypes?.slice(0,2).join(' · ')}{pt.subtypes?.length > 2 ? '…' : ''}
+                                  </p>
                                 )}
                               </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              {isExpanded && subType && <CheckCircle2 className="w-5 h-5 text-indigo-600" />}
-                              <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                             </div>
                           </button>
 
                           {/* Subtypes — show when expanded */}
                           {isExpanded && pt.subtypes?.length > 0 && (
-                            <div className="px-4 pb-4 pt-1 bg-indigo-50 border-t border-indigo-100">
-                              <p className="text-xs font-semibold text-indigo-500 uppercase tracking-wide mb-2">Select Subtype</p>
-                              <div className="grid grid-cols-2 gap-2">
+                            <div className={`px-3 pb-3 pt-2 border-t ${theme.divider} ${theme.bg}`}>
+                              <div className="grid grid-cols-1 gap-1.5">
                                 {pt.subtypes.map((st) => (
                                   <button key={st}
                                     onClick={() => setSubType(st)}
-                                    className={`p-2.5 rounded-lg border-2 text-sm font-medium text-left transition-all
+                                    className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold text-left transition-all
                                       ${subType === st
-                                        ? 'border-indigo-500 bg-indigo-600 text-white'
-                                        : 'border-indigo-200 bg-white text-gray-700 hover:border-indigo-400 hover:bg-indigo-50'}`}>
-                                    {st}
+                                        ? `${theme.selectedBg} ${theme.selectedText} ${theme.selectedBorder}`
+                                        : `bg-white ${theme.unselectedBorder} text-gray-600 hover:${theme.bg}`}`}>
+                                    {subType === st ? '✓ ' : ''}{st}
                                   </button>
                                 ))}
                               </div>
@@ -1014,6 +1011,20 @@ function typeEmoji(type) {
     'Snow Removal': '❄️', 'Trades & Contractors': '🔧',
   };
   return map[type] || '📋';
+}
+
+function typeTheme(type) {
+  const themes = {
+    'Auto Insurance':        { bg: 'bg-blue-50',   border: 'border-blue-400',   iconBg: 'bg-blue-100',   text: 'text-blue-700',   divider: 'border-blue-100',   selectedBg: 'bg-blue-600',   selectedText: 'text-white', selectedBorder: 'border-blue-600',   unselectedBorder: 'border-blue-100' },
+    'Home Insurance':        { bg: 'bg-emerald-50', border: 'border-emerald-400',iconBg: 'bg-emerald-100',text: 'text-emerald-700',divider: 'border-emerald-100',selectedBg: 'bg-emerald-600',selectedText: 'text-white', selectedBorder: 'border-emerald-600',unselectedBorder: 'border-emerald-100' },
+    'Commercial Insurance':  { bg: 'bg-orange-50',  border: 'border-orange-400', iconBg: 'bg-orange-100', text: 'text-orange-700', divider: 'border-orange-100', selectedBg: 'bg-orange-500', selectedText: 'text-white', selectedBorder: 'border-orange-500', unselectedBorder: 'border-orange-100' },
+    'Life Insurance':        { bg: 'bg-pink-50',    border: 'border-pink-400',   iconBg: 'bg-pink-100',   text: 'text-pink-700',   divider: 'border-pink-100',   selectedBg: 'bg-pink-600',   selectedText: 'text-white', selectedBorder: 'border-pink-600',   unselectedBorder: 'border-pink-100' },
+    'Travel Insurance':      { bg: 'bg-sky-50',     border: 'border-sky-400',    iconBg: 'bg-sky-100',    text: 'text-sky-700',    divider: 'border-sky-100',    selectedBg: 'bg-sky-600',    selectedText: 'text-white', selectedBorder: 'border-sky-600',    unselectedBorder: 'border-sky-100' },
+    'Vacant Land':           { bg: 'bg-green-50',   border: 'border-green-400',  iconBg: 'bg-green-100',  text: 'text-green-700',  divider: 'border-green-100',  selectedBg: 'bg-green-600',  selectedText: 'text-white', selectedBorder: 'border-green-600',  unselectedBorder: 'border-green-100' },
+    'Snow Removal':          { bg: 'bg-cyan-50',    border: 'border-cyan-400',   iconBg: 'bg-cyan-100',   text: 'text-cyan-700',   divider: 'border-cyan-100',   selectedBg: 'bg-cyan-600',   selectedText: 'text-white', selectedBorder: 'border-cyan-600',   unselectedBorder: 'border-cyan-100' },
+    'Trades & Contractors':  { bg: 'bg-amber-50',   border: 'border-amber-400',  iconBg: 'bg-amber-100',  text: 'text-amber-700',  divider: 'border-amber-100',  selectedBg: 'bg-amber-500',  selectedText: 'text-white', selectedBorder: 'border-amber-500',  unselectedBorder: 'border-amber-100' },
+  };
+  return themes[type] || { bg: 'bg-indigo-50', border: 'border-indigo-400', iconBg: 'bg-indigo-100', text: 'text-indigo-700', divider: 'border-indigo-100', selectedBg: 'bg-indigo-600', selectedText: 'text-white', selectedBorder: 'border-indigo-600', unselectedBorder: 'border-indigo-100' };
 }
 
 function SectionHeader({ icon, title, subtitle, tag, tagColor }) {
