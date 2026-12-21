@@ -42,7 +42,7 @@ function buildIntakeEmailHtml({ lead, producer, questionnaire, subType, filledBy
     <tr><td style="background:linear-gradient(135deg,#1E1B4B 0%,#3730A3 50%,#4F46E5 100%);padding:26px 32px;">
       <table width="100%" cellpadding="0" cellspacing="0"><tr>
         <td>
-          <p style="margin:0 0 2px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
+          <p style="margin:0 0 2px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS London North</p>
           <h1 style="margin:0;color:#fff;font-size:20px;font-weight:800;">Insurance Application Received</h1>
           <p style="margin:6px 0 0;color:#C7D2FE;font-size:12px;">
             Questionnaire responses - not stored in CRM &nbsp;${filledByBadge}
@@ -139,14 +139,14 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
   console.log(`[intake] intakeUrl generated: ${intakeUrl}`);
 
   // Send email to client
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head>
 <body style="margin:0;padding:0;background:#F4F5FB;font-family:Inter,Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5FB;padding:32px 16px;">
   <tr><td align="center">
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
 
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Insurance Application Form</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Please complete your insurance questionnaire</p>
     </td></tr>
@@ -161,7 +161,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
       </p>
 
       <a href="${intakeUrl}" style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.02em;">
-        Start Application 
+        Start Your Application 
       </a>
 
       <p style="color:#9CA3AF;font-size:12px;margin:20px 0 0;">
@@ -171,7 +171,7 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
     </td></tr>
 
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North - Private - Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North | Authorised use only</p>
     </td></tr>
 
   </table>
@@ -477,7 +477,7 @@ function buildClientThankYouHtml({ clientName, producerName }) {
   <tr><td align="center">
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS - London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Application Received</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Thank you for choosing Oracle RMS</p>
     </td></tr>
@@ -492,7 +492,7 @@ function buildClientThankYouHtml({ clientName, producerName }) {
       </p>
     </td></tr>
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North - Private - Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North | Authorised use only</p>
     </td></tr>
   </table>
   </td></tr>
