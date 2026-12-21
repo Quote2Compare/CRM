@@ -128,16 +128,16 @@ export const POLICY_TYPES = {
       { section: 'Building', key: 'riskAddress', label: 'Risk / Location Address', type: 'text' },
       { section: 'Building', key: 'yearBuilt', label: 'Year Built', type: 'number' },
       { section: 'Building', key: 'totalArea', label: 'Total Area (sq ft)', type: 'number' },
-      { section: 'Building', key: 'constructionWalls', label: 'Construction â€” Walls', type: 'text' },
-      { section: 'Building', key: 'constructionRoof', label: 'Construction â€” Roof', type: 'text' },
+      { section: 'Building', key: 'constructionWalls', label: 'Construction - Walls', type: 'text' },
+      { section: 'Building', key: 'constructionRoof', label: 'Construction - Roof', type: 'text' },
       { section: 'Building', key: 'electricalSystem', label: 'Electrical System', type: 'text' },
       { section: 'Building', key: 'heating', label: 'Heating', type: 'text' },
       { section: 'Building', key: 'sprinkler', label: 'Sprinkler System?', type: 'select', options: ['Yes', 'No'] },
       { section: 'Building', key: 'burglarAlarm', label: 'Burglar Alarm', type: 'select', options: ['Monitored', 'Local', 'None'] },
       { section: 'Coverage', key: 'liability', label: 'Commercial General Liability Limit', type: 'select', options: ['$1,000,000', '$2,000,000', '$3,000,000', '$5,000,000'] },
-      { section: 'Coverage', key: 'propertyBuilding', label: 'Property â€” Building ($)', type: 'number' },
-      { section: 'Coverage', key: 'propertyEquipment', label: 'Property â€” Equipment ($)', type: 'number' },
-      { section: 'Coverage', key: 'propertyStock', label: 'Property â€” Stock ($)', type: 'number' },
+      { section: 'Coverage', key: 'propertyBuilding', label: 'Property - Building ($)', type: 'number' },
+      { section: 'Coverage', key: 'propertyEquipment', label: 'Property - Equipment ($)', type: 'number' },
+      { section: 'Coverage', key: 'propertyStock', label: 'Property - Stock ($)', type: 'number' },
     ],
   },
 
@@ -202,7 +202,7 @@ export const getQuestions = asyncHandler(async (req, res) => {
   });
 });
 
-// GET /api/v1/public/lead/producers â€” list active producers for dropdown
+// GET /api/v1/public/lead/producers - list active producers for dropdown
 export const getProducers = asyncHandler(async (req, res) => {
   const producers = await User.find({ role: 'producer', isActive: true })
     .select('firstName lastName email')
@@ -212,10 +212,10 @@ export const getProducers = asyncHandler(async (req, res) => {
 
 // POST /api/v1/public/lead/submit
 // Section 1: saved to DB as a new Lead
-// Section 2: emailed directly to selected recipients â€” NEVER stored
+// Section 2: emailed directly to selected recipients - NEVER stored
 export const submitPublicLead = asyncHandler(async (req, res) => {
   const {
-    // Section 1 â€” DB fields
+    // Section 1 - DB fields
     producerId,
     clientName,
     email,
@@ -225,7 +225,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     subType,
     leadSource,
     notes,
-    // Section 2 â€” email-only questionnaire
+    // Section 2 - email-only questionnaire
     questionnaire,            // object { key: value }
     sendQuestionnaireEmail,   // boolean
     additionalRecipients,     // array of email strings chosen by user
@@ -257,7 +257,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     notes: notes || '',
     activities: [{
       type: 'created',
-      note: `Public lead submitted â€” ${insuranceType}${subType ? ` / ${subType}` : ''}`,
+      note: `Public lead submitted - ${insuranceType}${subType ? ` / ${subType}` : ''}`,
       createdBy: producerId,
       createdAt: new Date(),
     }],
@@ -308,7 +308,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
             <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Oracle RMS Â· London North</p>
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.3px;">New Lead Intake</h1>
             <p style="margin:6px 0 0;color:#C7D2FE;font-size:13px;">
-              Questionnaire submitted â€” <strong style="color:#fff;">not stored</strong> in CRM
+              Questionnaire submitted - <strong style="color:#fff;">not stored</strong> in CRM
             </p>
           </td>
           <td style="text-align:right;vertical-align:top;">
@@ -331,15 +331,15 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
         </tr>
         <tr style="background:#F9FAFB;">
           <td style="padding:10px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Phone</td>
-          <td style="padding:10px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(phone || 'â€”')}</td>
+          <td style="padding:10px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(phone || '-')}</td>
         </tr>
         <tr style="background:#EEF2FF;">
           <td style="padding:10px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Email</td>
-          <td style="padding:10px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(email || 'â€”')}</td>
+          <td style="padding:10px 16px;color:#111827;border-bottom:1px solid #E5E7EB;">${escHtml(email || '-')}</td>
         </tr>
         <tr style="background:#F9FAFB;">
           <td style="padding:10px 16px;font-weight:700;color:#374151;border-bottom:1px solid #E5E7EB;">Insurance Type</td>
-          <td style="padding:10px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(insuranceType)}${subType ? `<span style="color:#6366F1;margin-left:6px;font-size:13px;">â€” ${escHtml(subType)}</span>` : ''}</td>
+          <td style="padding:10px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(insuranceType)}${subType ? `<span style="color:#6366F1;margin-left:6px;font-size:13px;">- ${escHtml(subType)}</span>` : ''}</td>
         </tr>
         <tr style="background:#EEF2FF;">
           <td style="padding:10px 16px;font-weight:700;color:#374151;">Assigned Producer</td>
@@ -385,7 +385,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
           try {
             await sendRawEmail({
               to: recipient,
-              subject: `New Lead Questionnaire â€” ${clientName} (${insuranceType})`,
+              subject: `New Lead Questionnaire - ${clientName} (${insuranceType})`,
               html,
             });
             console.log(`[publicLead] Questionnaire sent to ${recipient}`);
@@ -409,7 +409,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     try {
       await sendRawEmail({
         to: email.trim(),
-        subject: `Thank You â€” Your Insurance Application Has Been Received`,
+        subject: `Thank You - Your Insurance Application Has Been Received`,
         html: buildThankYouHtml({ clientName, producerName: `${producer.firstName} ${producer.lastName}` }),
       });
     } catch (err) {
@@ -522,7 +522,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
     notes:            notes || '',
     activities: [{
       type:      'created',
-      note:      `Public lead â€” intake link sent to client for ${insuranceType}${subType ? ` / ${subType}` : ''}`,
+      note:      `Public lead - intake link sent to client for ${insuranceType}${subType ? ` / ${subType}` : ''}`,
       createdBy: producerId,
       createdAt: new Date(),
     }],
@@ -563,7 +563,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
       <p style="color:#6B7280;font-size:13px;line-height:1.7;margin:0 0 24px;">
         Your producer <strong>${escHtml(producer.firstName)} ${escHtml(producer.lastName)}</strong>
         at Oracle RMS London North has sent you an insurance questionnaire for
-        <strong>${escHtml(insuranceType)}${subType ? ` â€” ${escHtml(subType)}` : ''}</strong>.
+        <strong>${escHtml(insuranceType)}${subType ? ` - ${escHtml(subType)}` : ''}</strong>.
         <br>Please fill it out at your earliest convenience.
       </p>
       <a href="${intakeUrl}" style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.02em;">
@@ -584,7 +584,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
 
   await sendRawEmail({
     to:      email.trim(),
-    subject: `Insurance Application â€” ${insuranceType} Â· Action Required`,
+    subject: `Insurance Application - ${insuranceType} Â· Action Required`,
     html,
   }).then(() => {
     console.log(`[intake-link] Email sent successfully to ${email.trim()}`);
