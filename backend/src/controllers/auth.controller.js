@@ -134,7 +134,7 @@ async function sendOtpEmail(user, otp) {
         <tr>
           <td style="padding:14px 28px;text-align:center;">
             <p style="margin:0;color:#9CA3AF;font-size:11px;">
-              Oracle RMS London North &nbsp;·&nbsp; Private system &nbsp;·&nbsp; Authorised users only
+              Oracle RMS London North &nbsp;&middot;&nbsp; Private system &nbsp;&middot;&nbsp; Authorised users only
             </p>
           </td>
         </tr>
@@ -168,7 +168,7 @@ export const forgotPasswordValidation = [
 ];
 
 // ── POST /auth/login ───────────────────────────────────────────
-// Step 1: verify password → send OTP → return otpToken (not a full session)
+// Step 1: verify password &rarr; send OTP &rarr; return otpToken (not a full session)
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
@@ -203,7 +203,7 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 // ── POST /auth/verify-otp ──────────────────────────────────────
-// Step 2: verify OTP → issue real accessToken + refreshToken
+// Step 2: verify OTP &rarr; issue real accessToken + refreshToken
 export const verifyOtp = asyncHandler(async (req, res) => {
   const { otpToken, otp } = req.body;
 
