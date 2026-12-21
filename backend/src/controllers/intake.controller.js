@@ -134,7 +134,9 @@ export const sendIntakeLink = asyncHandler(async (req, res) => {
   });
 
   const producer = lead.assignedProducer || lead.ownerProducerId || req.user;
-  const intakeUrl = `${config.clientUrl}/intake/${token}`;
+  const baseUrl = config.clientUrl.split(',')[0].trim();
+  const intakeUrl = `${baseUrl}/intake/${token}`;
+  console.log(`[intake] intakeUrl generated: ${intakeUrl}`);
 
   // Send email to client
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>

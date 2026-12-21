@@ -545,7 +545,8 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
     expiresAt,
   });
 
-  const intakeUrl = `${config.clientUrl}/intake/${token}`;
+  const baseUrl = config.clientUrl.split(',')[0].trim();
+  const intakeUrl = `${baseUrl}/intake/${token}`;
 
   // Send intake link email to client
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
