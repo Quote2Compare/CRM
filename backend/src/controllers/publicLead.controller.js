@@ -1,4 +1,4 @@
-﻿import { body } from 'express-validator';
+import { body } from 'express-validator';
 import crypto from 'crypto';
 import Lead from '../models/Lead.js';
 import User from '../models/User.js';
@@ -305,7 +305,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
       <table style="width:100%;border-collapse:collapse;">
         <tr>
           <td>
-            <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Oracle RMS Â- London North</p>
+            <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.3px;">New Lead Intake</h1>
             <p style="margin:6px 0 0;color:#C7D2FE;font-size:13px;">
               Questionnaire submitted - <strong style="color:#fff;">not stored</strong> in CRM
@@ -372,7 +372,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
             <strong style="color:#6B7280;">Submitted:</strong> ${new Date().toLocaleString('en-CA')}
           </td>
           <td style="text-align:right;font-size:11px;color:#9CA3AF;">
-            Oracle RMS London North &nbsp;Â-&nbsp; Authorised use only
+            Oracle RMS London North &nbsp;&middot;&nbsp; Authorised use only
           </td>
         </tr>
       </table>
@@ -443,13 +443,13 @@ function buildThankYouHtml({ clientName, producerName }) {
   <tr><td align="center">
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS Â- London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Application Received</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Thank you for choosing Oracle RMS</p>
     </td></tr>
     <tr><td style="padding:28px 32px;text-align:center;">
       <div style="width:64px;height:64px;background:#D1FAE5;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-        <span style="font-size:28px;">âœ“</span>
+        <span style="font-size:28px;">&#10003;</span>
       </div>
       <p style="color:#374151;font-size:15px;margin:0 0 12px;">Hello <strong>${escHtml(clientName)}</strong>,</p>
       <p style="color:#6B7280;font-size:14px;line-height:1.75;margin:0 0 20px;">
@@ -461,7 +461,7 @@ function buildThankYouHtml({ clientName, producerName }) {
       </p>
     </td></tr>
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North Â- Private Â- Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North &middot; Private &middot; Authorised use only</p>
     </td></tr>
   </table>
   </td></tr>
@@ -555,7 +555,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
   <tr><td align="center">
   <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 24px rgba(30,27,75,.10);" cellpadding="0" cellspacing="0">
     <tr><td style="background:linear-gradient(135deg,#1E1B4B,#4F46E5);padding:28px 32px;text-align:center;">
-      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS Â- London North</p>
+      <p style="margin:0 0 4px;color:#A5B4FC;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Oracle RMS &middot; London North</p>
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:800;">Insurance Application Form</h1>
       <p style="margin:8px 0 0;color:#C7D2FE;font-size:13px;">Please complete your insurance questionnaire</p>
     </td></tr>
@@ -568,7 +568,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
         <br>Please fill it out at your earliest convenience.
       </p>
       <a href="${intakeUrl}" style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.02em;">
-        Start Application â†’
+        Start Application &rarr;
       </a>
       <p style="color:#9CA3AF;font-size:12px;margin:20px 0 0;">
         This link expires in <strong>48 hours</strong> and can only be used once.<br>
@@ -576,7 +576,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
       </p>
     </td></tr>
     <tr><td style="padding:14px 32px;background:#F9FAFB;border-top:1px solid #E5E7EB;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North Â- Private Â- Authorised use only</p>
+      <p style="margin:0;font-size:11px;color:#9CA3AF;">Oracle RMS London North &middot; Private &middot; Authorised use only</p>
     </td></tr>
   </table>
   </td></tr>
@@ -585,7 +585,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
 
   await sendRawEmail({
     to:      email.trim(),
-    subject: `Insurance Application - ${insuranceType} Â- Action Required`,
+    subject: `Insurance Application - ${insuranceType} - Action Required`,
     html,
   }).then(() => {
     console.log(`[intake-link] Email sent successfully to ${email.trim()}`);
