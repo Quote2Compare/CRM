@@ -8,6 +8,18 @@ import { useParams } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, ChevronRight, ChevronLeft, Send, Loader2 } from 'lucide-react';
 import api from '../services/api.js';
 
+/* ── Read-only display field ─────────────────────────────── */
+function ReadOnlyField({ label, value }) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">{label}</label>
+      <div className="w-full rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-800 font-medium min-h-[46px] flex items-center">
+        {value || <span className="text-gray-400 font-normal">—</span>}
+      </div>
+    </div>
+  );
+}
+
 /* ── Question field renderer ─────────────────────────────── */
 function QuestionField({ q, value, onChange }) {
   const base = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all';
@@ -189,72 +201,30 @@ export default function IntakePage() {
             <div>
               <div className="px-6 py-5 border-b border-gray-100 bg-indigo-50">
                 <h2 className="font-bold text-gray-900">Your Contact Details</h2>
-                <p className="text-xs text-gray-500 mt-0.5">Please verify or update your information</p>
+                <p className="text-xs text-gray-500 mt-0.5">Your information as provided to your producer</p>
               </div>
               <div className="px-6 py-5 space-y-4">
 
-                {/* Read-only locked info */}
+                {/* Row 1: Name + Insurance Type — always locked */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
-                    <div className="w-full rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-800 flex items-center gap-2">
-                      <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6a4 4 0 100-8 4 4 0 000 8z" /></svg>
-                      <span className="font-medium">{lead.clientName}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Insurance Type</label>
-                    <div className="w-full rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-800 flex items-center gap-2">
-                      <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                      <span className="font-medium">{lead.insuranceType}</span>
-                    </div>
-                  </div>
+                  <ReadOnlyField label="Full Name"       value={lead.clientName}    />
+                  <ReadOnlyField label="Insurance Type"  value={lead.insuranceType} />
                 </div>
 
+                {/* Row 2: Phone + Email — locked */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone</label>
-                    <input type="tel" value={clientDetails.phone}
-                      onChange={(e) => setClientDetails({ ...clientDetails, phone: e.target.value })}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                      placeholder="+1 (555) 000-0000" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
-                    <input type="email" value={clientDetails.email}
-                      onChange={(e) => setClientDetails({ ...clientDetails, email: e.target.value })}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                      placeholder="your@email.com" />
-                  </div>
+                  <ReadOnlyField label="Phone" value={clientDetails.phone || '—'} />
+                  <ReadOnlyField label="Email" value={clientDetails.email || '—'} />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Street Address</label>
-                  <input type="text" value={clientDetails.street}
-                    onChange={(e) => setClientDetails({ ...clientDetails, street: e.target.value })}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                    placeholder="123 Main Street" />
-                </div>
+
+                {/* Street */}
+                <ReadOnlyField label="Street Address" value={clientDetails.street || '—'} />
+
+                {/* City / Province / Postal */}
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-1">
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">City</label>
-                    <input type="text" value={clientDetails.city}
-                      onChange={(e) => setClientDetails({ ...clientDetails, city: e.target.value })}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Province</label>
-                    <input type="text" value={clientDetails.province}
-                      onChange={(e) => setClientDetails({ ...clientDetails, province: e.target.value })}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                      placeholder="ON" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Postal Code</label>
-                    <input type="text" value={clientDetails.postalCode}
-                      onChange={(e) => setClientDetails({ ...clientDetails, postalCode: e.target.value })}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                      placeholder="A1B 2C3" />
-                  </div>
+                  <ReadOnlyField label="City"        value={clientDetails.city       || '—'} />
+                  <ReadOnlyField label="Province"    value={clientDetails.province   || '—'} />
+                  <ReadOnlyField label="Postal Code" value={clientDetails.postalCode || '—'} />
                 </div>
               </div>
               <div className="px-6 py-4 border-t border-gray-100 flex justify-end">
@@ -282,18 +252,20 @@ export default function IntakePage() {
                 <p className="text-xs text-gray-500 mt-0.5">Please answer as accurately as possible</p>
               </div>
 
-              {/* Subtype selector */}
+              {/* Subtype selector — read-only, pre-selected */}
               {policyType.subtypes?.length > 0 && (
                 <div className="px-6 pt-5">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Policy Subtype</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Policy Subtype</label>
                   <div className="grid grid-cols-2 gap-2 mb-1">
                     {policyType.subtypes.map((s) => (
-                      <button key={s} onClick={() => setSubType(s)}
-                        className={`py-2.5 px-3 rounded-xl border-2 text-sm font-medium text-left transition-all ${
-                          subType === s ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-600 hover:border-indigo-200'
+                      <div key={s}
+                        className={`py-2.5 px-3 rounded-xl border-2 text-sm font-medium text-left select-none ${
+                          subType === s
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                            : 'border-gray-200 text-gray-400 bg-gray-50'
                         }`}>
                         {s}
-                      </button>
+                      </div>
                     ))}
                   </div>
                 </div>

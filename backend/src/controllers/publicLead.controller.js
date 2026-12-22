@@ -511,6 +511,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
     province:         province || '',
     postalCode:       postalCode || '',
     insuranceType,
+    subType:          subType || '',
     leadSource:       leadSource || 'Website',
     expectedPremium:  0,
     currency:         'CAD',
