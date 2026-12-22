@@ -56,12 +56,18 @@ export default function IntakePage() {
     api.get(`/intake/${token}`)
       .then((r) => {
         setTokenData(r.data);
-        // Pre-fill client details from lead
-        setClientDetails((d) => ({
-          ...d,
-          phone: r.data.lead.phone || '',
-          email: r.data.lead.email || '',
-        }));
+        // Pre-fill ALL client details from lead
+        const l = r.data.lead;
+        setClientDetails({
+          phone:      l.phone      || '',
+          email:      l.email      || '',
+          street:     l.street     || '',
+          city:       l.city       || '',
+          province:   l.province   || '',
+          postalCode: l.postalCode || '',
+        });
+        // Pre-select subType if already set on the lead
+        if (l.subType) setSubType(l.subType);
         setStatus('valid');
       })
       .catch((err) => {
@@ -186,6 +192,25 @@ export default function IntakePage() {
                 <p className="text-xs text-gray-500 mt-0.5">Please verify or update your information</p>
               </div>
               <div className="px-6 py-5 space-y-4">
+
+                {/* Read-only locked info */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
+                    <div className="w-full rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-800 flex items-center gap-2">
+                      <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6a4 4 0 100-8 4 4 0 000 8z" /></svg>
+                      <span className="font-medium">{lead.clientName}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Insurance Type</label>
+                    <div className="w-full rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-800 flex items-center gap-2">
+                      <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                      <span className="font-medium">{lead.insuranceType}</span>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone</label>

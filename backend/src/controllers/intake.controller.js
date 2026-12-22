@@ -222,6 +222,11 @@ export const verifyIntakeToken = asyncHandler(async (req, res) => {
       email:         lead.email,
       phone:         lead.phone,
       insuranceType: lead.insuranceType,
+      subType:       lead.subType || '',
+      street:        lead.street  || '',
+      city:          lead.city    || '',
+      province:      lead.province || '',
+      postalCode:    lead.postalCode || '',
       leadId:        lead.leadId,
     },
     producer: {
@@ -229,8 +234,8 @@ export const verifyIntakeToken = asyncHandler(async (req, res) => {
       lastName:  record.producerId.lastName,
     },
     policyType: cfg ? {
-      type:     lead.insuranceType,
-      subtypes: cfg.subtypes,
+      type:      lead.insuranceType,
+      subtypes:  cfg.subtypes,
       questions: cfg.questions,
     } : null,
     expiresAt: record.expiresAt,
