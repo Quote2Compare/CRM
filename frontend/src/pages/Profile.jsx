@@ -36,6 +36,13 @@ export default function Profile() {
   const [pwSuccess, setPwSuccess] = useState('');
   const [pwError,   setPwError]   = useState('');
 
+  /* ── PIN fields (producer only) ─────────────────── */
+  const [pinForm, setPinForm]   = useState({ currentPin: '', newPin: '', confirmPin: '' });
+  const [showPin,    setShowPin]    = useState(false);
+  const [pinSaving,  setPinSaving]  = useState(false);
+  const [pinSuccess, setPinSuccess] = useState('');
+  const [pinError,   setPinError]   = useState('');
+
   /* ── Avatar ─────────────────────────────────────── */
   const [avatarUrl,     setAvatarUrl]     = useState(user?.avatarUrl || '');
   const [avatarLoading, setAvatarLoading] = useState(false);
@@ -81,6 +88,25 @@ export default function Profile() {
     } catch (err) {
       setPwError(err.response?.data?.message || 'Failed to change password.');
     } finally { setPwSaving(false); }
+  };
+
+  const handlePinSave = async (e) => {
+    e.preventDefault();
+    setPinError(''); setPinSuccess('');
+    if (!/^\d{4,6}$/.test(pinForm.newPin)) { setPinError('PIN must be 4 to 6 digits.'); return; }
+    if (pinForm.newPin !== pinForm.confirmPin) { setPinError('PINs do not match.'); return; }
+    setPinSaving(true);
+    try {
+      await api.put('/users/me/pin', {
+        pin:        pinForm.newPin,
+        currentPin: pinForm.currentPin || undefined,
+      });
+      setPinSuccess('PIN updated successfully.');
+      setPinForm({ currentPin: '', newPin: '', confirmPin: '' });
+      await refreshUser();
+    } catch (err) {
+      setPinError(err.response?.data?.message || 'Failed to update PIN.');
+    } finally { setPinSaving(false); }
   };
 
   const handleAvatarChange = async (e) => {
@@ -252,14 +278,83 @@ export default function Profile() {
             )}
           </Field>
 
-          <div className="flex justify-end">
-            <button type="submit" disabled={pwSaving} className="btn-primary gap-2">
-              {pwSaving ? <Spinner className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              {pwSaving ? 'Changing…' : 'Change Password'}
-            </button>
+      {/* ── PIN setup (producer only) ────────────────── */}
+      {user?.role === 'producer' && (
+        <div className="card">
+          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-800">Lead Form PIN</h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                4–6 digit PIN required when someone adds a lead for you on the public form
+              </p>
+            </div>
+            {user?.hasPin && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                <CheckCircle2 className="w-3 h-3" /> PIN set
+              </span>
+            )}
           </div>
-        </form>
-      </div>
+          <form onSubmit={handlePinSave} className="p-6 space-y-4">
+            {pinError   && <Alert type="error"   msg={pinError} />}
+            {pinSuccess && <Alert type="success" msg={pinSuccess} />}
+
+            {user?.hasPin && (
+              <Field label="Current PIN" icon={<Lock className="w-4 h-4 text-gray-400" />}>
+                <input
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinForm.currentPin}
+                  onChange={(e) => setPinForm({ ...pinForm, currentPin: e.target.value.replace(/\D/g, '') })}
+                  className="input pl-9 pr-10 tracking-widest text-center font-bold"
+                  placeholder="••••"
+                  required
+                />
+                <ShowHideBtn show={showPin} toggle={() => setShowPin((s) => !s)} />
+              </Field>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="New PIN" icon={<Lock className="w-4 h-4 text-gray-400" />}>
+                <input
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinForm.newPin}
+                  onChange={(e) => setPinForm({ ...pinForm, newPin: e.target.value.replace(/\D/g, '') })}
+                  className="input pl-9 pr-10 tracking-widest text-center font-bold"
+                  placeholder="••••"
+                  required
+                />
+                {!user?.hasPin && <ShowHideBtn show={showPin} toggle={() => setShowPin((s) => !s)} />}
+              </Field>
+              <Field label="Confirm New PIN" icon={<Lock className="w-4 h-4 text-gray-400" />}>
+                <input
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinForm.confirmPin}
+                  onChange={(e) => setPinForm({ ...pinForm, confirmPin: e.target.value.replace(/\D/g, '') })}
+                  className={`input pl-9 tracking-widest text-center font-bold ${pinForm.confirmPin && pinForm.confirmPin !== pinForm.newPin ? 'input-error' : ''}`}
+                  placeholder="••••"
+                  required
+                />
+                {pinForm.confirmPin && pinForm.confirmPin !== pinForm.newPin && (
+                  <p className="field-error">PINs do not match</p>
+                )}
+              </Field>
+            </div>
+
+            <div className="flex justify-end">
+              <button type="submit" disabled={pinSaving} className="btn-primary gap-2">
+                {pinSaving ? <Spinner className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
+                {pinSaving ? 'Saving…' : user?.hasPin ? 'Update PIN' : 'Set PIN'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
     </div>
   );
 }

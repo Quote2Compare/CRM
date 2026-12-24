@@ -32,6 +32,8 @@ const userSchema = new Schema(
     // email OTP (login 2FA)
     otpHash: { type: String, default: null, select: false },
     otpExpires: { type: Date, default: null },
+    // 4-6 digit producer PIN for public lead form verification
+    pinHash: { type: String, default: null, select: false },
     lastLoginAt: { type: Date, default: null },
     avatarUrl: { type: String, default: '' },
   },
@@ -49,6 +51,11 @@ userSchema.methods.comparePassword = function comparePassword(plain) {
   return bcrypt.compare(plain, this.password);
 };
 
+userSchema.methods.comparePin = function comparePin(plain) {
+  if (!this.pinHash) return Promise.resolve(false);
+  return bcrypt.compare(String(plain), this.pinHash);
+};
+
 userSchema.methods.toSafeObject = function toSafeObject() {
   const obj = this.toObject();
   delete obj.password;
@@ -57,6 +64,8 @@ userSchema.methods.toSafeObject = function toSafeObject() {
   delete obj.resetTokenExpires;
   delete obj.otpHash;
   delete obj.otpExpires;
+  obj.hasPin = !!obj.pinHash;   // expose only whether a PIN is set
+  delete obj.pinHash;
   delete obj.__v;
   return obj;
 };

@@ -12,7 +12,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   X, ChevronRight, ChevronLeft, User, Phone, Mail,
-  Shield, Send, CheckCircle2, ClipboardList, Link2,
+  Shield, Send, CheckCircle2, ClipboardList, Link2, Loader2,
 } from 'lucide-react';
 import api from '../services/api.js';
 import CanadaAddressFields, { formatAddressString } from './CanadaAddressFields.jsx';
@@ -24,6 +24,7 @@ import CanadaAddressFields, { formatAddressString } from './CanadaAddressFields.
 function buildSteps({ hasLogin, isAdmin, whoFills }) {
   const steps = [];
   if (!hasLogin)  steps.push('Producer');        // public only
+  if (!hasLogin)  steps.push('PIN');             // public only — verify producer PIN
   steps.push('Who Fills?');
   steps.push('Insurance Type');
   steps.push('Client Details');
@@ -51,6 +52,11 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   const [submitMode, setSubmitMode]   = useState(''); // 'producer' | 'client'
   const [error, setError]         = useState('');
   const bodyRef = useRef(null);
+
+  // PIN state (public only)
+  const [pin, setPin]               = useState('');
+  const [pinVerified, setPinVerified] = useState(false);
+  const [pinChecking, setPinChecking] = useState(false);
 
   // Form state
   const [form, setForm] = useState({
@@ -91,6 +97,9 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
     setSubmittedTo([]);
     setSubmitMode('');
     setError('');
+    setPin('');
+    setPinVerified(false);
+    setPinChecking(false);
     setQuestionnaire({});
     setInsuranceType('');
     setSubType('');
@@ -162,8 +171,9 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   const setQ = (key, val) => setQuestionnaire((prev) => ({ ...prev, [key]: val }));
 
   const canNext = () => {
-    if (stepName === 'Producer')      return !!form.producerId;
-    if (stepName === 'Who Fills?')    return !!whoFills;
+    if (stepName === 'Producer')       return !!form.producerId;
+    if (stepName === 'PIN')            return pinVerified;
+    if (stepName === 'Who Fills?')     return !!whoFills;
     if (stepName === 'Client Details') return !!form.clientName.trim() && (whoFills === 'producer' || !!form.email.trim());
     if (stepName === 'Insurance Type') return !!insuranceType;
     if (stepName === 'Assign Producer') return true;
@@ -173,9 +183,25 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   const handleNext = () => {
     if (!canNext()) { setError('Please fill in the required fields.'); return; }
     setError('');
-    // When whoFills changes, steps array changes — recompute and advance
     setStep((s) => s + 1);
   };
+
+  // Verify PIN via API then advance
+  const handleVerifyPin = async () => {
+    if (!/^\d{4,6}$/.test(pin)) { setError('Please enter a 4 to 6 digit PIN.'); return; }
+    setPinChecking(true); setError('');
+    try {
+      await api.post('/public/lead/verify-pin', { producerId: form.producerId, pin });
+      setPinVerified(true);
+      setStep((s) => s + 1);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Incorrect PIN. Please try again.');
+      setPin('');
+    } finally {
+      setPinChecking(false);
+    }
+  };
+
   const handleBack = () => { setError(''); setStep((s) => s - 1); };
 
   /* ── Submit ─────────────────────────────────────────────── */
@@ -300,6 +326,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
     setInsuranceType(''); setSubType(''); setQuestionnaire({});
     setSelectedRecipients(new Set()); setCustomEmail(''); setCustomEmailError('');
     setWhoFills(''); setStep(0); setSubmitted(false); setSubmittedTo([]); setError('');
+    setPin(''); setPinVerified(false); setPinChecking(false);
     onClose();
   };
 
@@ -421,6 +448,47 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* ── STEP: PIN Verification (public only) ── */}
+              {currentStepName === 'PIN' && (
+                <div className="space-y-4">
+                  <SectionHeader
+                    icon={<Shield className="w-5 h-5 text-indigo-600" />}
+                    title="Producer PIN Verification"
+                    subtitle={`Enter the PIN for ${form.producerName} to continue`}
+                  />
+                  <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                      {form.producerName?.split(' ').map((n) => n[0]).join('')}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900 text-sm">{form.producerName}</p>
+                      <p className="text-xs text-gray-500">{form.producerEmail}</p>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Enter PIN <span className="text-gray-400 font-normal">(4–6 digits)</span>
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={pin}
+                      onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyPin(); }}
+                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-center text-2xl font-bold tracking-widest focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                      placeholder="••••"
+                      autoFocus
+                    />
+                  </div>
+                  {pinVerified && (
+                    <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-sm">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" /> PIN verified successfully
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -986,10 +1054,18 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
             <div className="flex items-center gap-3">
               <button onClick={resetAndClose} className="btn-secondary">Cancel</button>
               {step < CURRENT_STEPS.length - 1 ? (
-                <button onClick={handleNext} disabled={!canNext()}
-                  className="btn-primary flex items-center gap-2 disabled:opacity-50">
-                  Continue <ChevronRight className="w-4 h-4" />
-                </button>
+                currentStepName === 'PIN' ? (
+                  <button onClick={handleVerifyPin} disabled={pin.length < 4 || pinChecking}
+                    className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                    {pinChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+                    {pinChecking ? 'Verifying…' : 'Verify PIN'}
+                  </button>
+                ) : (
+                  <button onClick={handleNext} disabled={!canNext()}
+                    className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                    Continue <ChevronRight className="w-4 h-4" />
+                  </button>
+                )
               ) : (
                 <button onClick={handleSubmit} disabled={submitting}
                   className="btn-primary flex items-center gap-2 disabled:opacity-60">

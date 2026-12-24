@@ -282,3 +282,28 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   res.json({ message: 'Password changed successfully. Please log in again on other devices.' });
 });
+
+// ── PUT /users/me/pin ─────────────────────────────────────────
+// Producer sets or updates their 4-6 digit PIN used on the public lead form.
+export const setPin = asyncHandler(async (req, res) => {
+  const { pin, currentPin } = req.body;
+
+  if (!pin) throw badRequest('PIN is required.');
+  if (!/^\d{4,6}$/.test(String(pin))) throw badRequest('PIN must be 4 to 6 digits.');
+
+  const user = await User.findById(req.user._id).select('+pinHash');
+  if (!user) throw notFoundErr('User not found.');
+
+  // If user already has a PIN, require the current PIN to change it
+  if (user.pinHash) {
+    if (!currentPin) throw badRequest('Current PIN is required to set a new PIN.');
+    const match = await user.comparePin(currentPin);
+    if (!match) throw badRequest('Current PIN is incorrect.');
+  }
+
+  const salt = await (await import('bcryptjs')).default.genSalt(10);
+  user.pinHash = await (await import('bcryptjs')).default.hash(String(pin), salt);
+  await user.save();
+
+  res.json({ message: 'PIN updated successfully.', hasPin: true });
+});

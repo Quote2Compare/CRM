@@ -9,6 +9,7 @@ import {
   getEmailRecipients,
   submitPublicLead,
   sendPublicIntakeLink,
+  verifyProducerPin,
 } from '../controllers/publicLead.controller.js';
 
 const router = Router();
@@ -33,6 +34,18 @@ router.get(
 
 // GET /api/v1/public/lead/producers
 router.get('/producers', getProducers);
+
+// POST /api/v1/public/lead/verify-pin  (verify producer PIN before submitting lead)
+router.post(
+  '/verify-pin',
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { message: 'Too many PIN attempts. Please wait 15 minutes.' } }),
+  [
+    body('producerId').isMongoId().withMessage('Invalid producer'),
+    body('pin').notEmpty().withMessage('PIN is required').matches(/^\d{4,6}$/).withMessage('PIN must be 4 to 6 digits'),
+  ],
+  validate,
+  verifyProducerPin
+);
 
 // GET /api/v1/public/lead/email-recipients  (managers + admins for recipient picker)
 router.get('/email-recipients', getEmailRecipients);

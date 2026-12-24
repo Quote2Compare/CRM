@@ -17,6 +17,7 @@ import {
   updateAvatar,
   serveAvatar,
   avatarUpload,
+  setPin,
 } from '../controllers/user.controller.js';
 
 const router = Router();
@@ -39,6 +40,11 @@ router.post('/me/change-password', [
   body('currentPassword').isString().notEmpty().withMessage('Current password is required'),
   body('newPassword').isString().isLength({ min: 6 }).withMessage('New password must be at least 6 characters'),
 ], validate, changePassword);
+
+router.put('/me/pin', [
+  body('pin').notEmpty().withMessage('PIN is required').matches(/^\d{4,6}$/).withMessage('PIN must be 4 to 6 digits'),
+  body('currentPin').optional().isString(),
+], validate, setPin);
 
 router.post('/me/avatar', avatarUpload.single('avatar'), updateAvatar);
 

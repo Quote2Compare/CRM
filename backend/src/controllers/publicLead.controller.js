@@ -601,3 +601,30 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
     expiresAt,
   });
 });
+
+// POST /api/v1/public/lead/verify-pin
+// Verifies a producer's PIN from the public lead form (no auth required).
+// Returns { valid: true } or throws 400. Never reveals why it failed beyond "incorrect".
+export const verifyProducerPin = asyncHandler(async (req, res) => {
+  const { producerId, pin } = req.body;
+
+  if (!producerId) throw badRequest('Producer is required.');
+  if (!pin)        throw badRequest('PIN is required.');
+  if (!/^\d{4,6}$/.test(String(pin))) throw badRequest('PIN must be 4 to 6 digits.');
+
+  const producer = await User.findOne({ _id: producerId, role: 'producer', isActive: true })
+    .select('+pinHash');
+
+  // Generic error — don't reveal whether the producer exists
+  if (!producer) throw badRequest('Invalid producer or PIN.');
+
+  if (!producer.pinHash) {
+    // Producer has not set a PIN yet — deny with a clear message
+    throw badRequest('This producer has not set up a PIN yet. Please contact them.');
+  }
+
+  const valid = await producer.comparePin(pin);
+  if (!valid) throw badRequest('Incorrect PIN. Please try again.');
+
+  res.json({ valid: true });
+});
