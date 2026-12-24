@@ -56,7 +56,11 @@ export function AuthProvider({ children }) {
       const res = await api.post('/auth/refresh');
       localStorage.setItem(ACCESS_TOKEN_KEY, res.data.accessToken);
       return true;
-    } catch {
+    } catch (err) {
+      // Network error or server error (Render spin-up) — don't treat as logout
+      const isNetworkError = !err.response;
+      const isServerError  = err.response?.status >= 500;
+      if (isNetworkError || isServerError) return 'network';
       return false;
     }
   }, []);
@@ -68,10 +72,11 @@ export function AuthProvider({ children }) {
     refreshTimerRef.current = setInterval(async () => {
       const ok = await silentRefresh();
       if (!ok) {
-        // Refresh token expired — clear session
+        // Genuine 401 from refresh — cookie expired
         clearInterval(refreshTimerRef.current);
         persistUser(null);
       }
+      // ok === 'network' means backend unreachable — keep session, retry next interval
     }, REFRESH_INTERVAL);
   }, [silentRefresh, persistUser]);
 
@@ -91,7 +96,7 @@ export function AuthProvider({ children }) {
       if (!token) {
         // No access token — try refresh cookie anyway (returning user, cookie still valid)
         const refreshed = await silentRefresh();
-        if (refreshed) {
+        if (refreshed === true) {
           try {
             const res = await api.get('/auth/me');
             persistUser(res.data.user);
@@ -99,6 +104,10 @@ export function AuthProvider({ children }) {
           } catch {
             persistUser(null);
           }
+        } else if (refreshed === 'network') {
+          // Backend unreachable — keep existing localStorage user
+          setLoading(false);
+          return;
         } else {
           persistUser(null);
         }
@@ -115,7 +124,7 @@ export function AuthProvider({ children }) {
         if (err.response?.status === 401) {
           // Token expired → try refresh
           const refreshed = await silentRefresh();
-          if (refreshed) {
+          if (refreshed === true) {
             try {
               const res = await api.get('/auth/me');
               persistUser(res.data.user);
@@ -123,6 +132,8 @@ export function AuthProvider({ children }) {
             } catch {
               persistUser(null);
             }
+          } else if (refreshed === 'network') {
+            // Backend unreachable — keep existing session
           } else {
             persistUser(null);
           }

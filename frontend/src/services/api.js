@@ -61,7 +61,19 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshErr) {
         isRefreshing = false;
-        onRefreshed(null); // reject all queued subscribers before redirecting
+        onRefreshed(null);
+
+        // Only logout if the refresh endpoint explicitly returned 401
+        // (invalid/expired cookie). Network errors (Render spin-up timeout,
+        // offline) should NOT log the user out.
+        const isNetworkError = !refreshErr.response;
+        const isServerError  = refreshErr.response?.status >= 500;
+        if (isNetworkError || isServerError) {
+          // Backend is waking up or unreachable — keep session, let page reload
+          return Promise.reject(refreshErr);
+        }
+
+        // Genuine 401 from refresh — cookie expired, must re-login
         localStorage.removeItem('crm_access_token');
         localStorage.removeItem('crm_user');
         window.location.href = '/login';
