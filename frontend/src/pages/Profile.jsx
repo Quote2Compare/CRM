@@ -278,6 +278,15 @@ export default function Profile() {
             )}
           </Field>
 
+          <div className="flex justify-end">
+            <button type="submit" disabled={pwSaving} className="btn-primary gap-2">
+              {pwSaving ? <Spinner className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              {pwSaving ? 'Changing…' : 'Change Password'}
+            </button>
+          </div>
+        </form>
+      </div>
+
       {/* ── PIN setup (producer only) ────────────────── */}
       {user?.role === 'producer' && (
         <div className="card">

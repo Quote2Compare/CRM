@@ -147,7 +147,6 @@ export default function PolicyRegistration() {
         notes:             form.notes || undefined,
         policyStatus:      'Policy Issuance Pending',
         paymentStatus:     'Unpaid',
-        currency:          'CAD',
         basePremium:       0,
       };
       const res = await api.post('/policies', payload);
