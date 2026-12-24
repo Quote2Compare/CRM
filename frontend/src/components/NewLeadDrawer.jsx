@@ -58,6 +58,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
     producerName:  '',
     producerEmail: '',
     clientName:    '',
+    contactPerson: '',
     email:         '',
     phone:         '',
     address:       { street: '', city: '', province: '', postalCode: '' },
@@ -98,7 +99,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
     setCustomEmailError('');
     setForm({
       producerId: '', producerName: '', producerEmail: '',
-      clientName: '', email: '', phone: '',
+      clientName: '', contactPerson: '', email: '', phone: '',
       address: { street: '', city: '', province: '', postalCode: '' },
       leadSource: 'Website', notes: '',
     });
@@ -193,18 +194,19 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
       if (whoFills === 'client') {
         // ── Path B: Send intake link to client ──────────────
         const payload = {
-          producerId:   form.producerId || undefined,
-          clientName:   form.clientName,
-          email:        form.email,
-          phone:        form.phone       || undefined,
-          street:       form.address?.street     || undefined,
-          city:         form.address?.city       || undefined,
-          province:     form.address?.province   || undefined,
-          postalCode:   form.address?.postalCode || undefined,
+          producerId:    form.producerId || undefined,
+          clientName:    form.clientName,
+          contactPerson: form.contactPerson || undefined,
+          email:         form.email,
+          phone:         form.phone       || undefined,
+          street:        form.address?.street     || undefined,
+          city:          form.address?.city       || undefined,
+          province:      form.address?.province   || undefined,
+          postalCode:    form.address?.postalCode || undefined,
           insuranceType,
-          subType:      subType || undefined,
-          leadSource:   form.leadSource,
-          notes:        form.notes || undefined,
+          subType:       subType || undefined,
+          leadSource:    form.leadSource,
+          notes:         form.notes || undefined,
         };
 
         let res;
@@ -212,6 +214,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
           // Logged-in: create lead first then send intake link
           const leadRes = await api.post('/leads', {
             clientName:       payload.clientName,
+            contactPerson:    payload.contactPerson,
             email:            payload.email,
             phone:            payload.phone,
             insuranceType:    payload.insuranceType,
@@ -238,19 +241,20 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
       } else {
         // ── Path A: Producer fills questionnaire ────────────
         const payload = {
-          producerId:  form.producerId  || undefined,
-          clientName:  form.clientName,
-          email:       form.email       || undefined,
-          phone:       form.phone       || undefined,
-          address:     formatAddressString(form.address) || undefined,
-          street:      form.address?.street     || undefined,
-          city:        form.address?.city       || undefined,
-          province:    form.address?.province   || undefined,
-          postalCode:  form.address?.postalCode || undefined,
-          leadSource:  form.leadSource,
-          notes:       form.notes       || undefined,
+          producerId:    form.producerId  || undefined,
+          clientName:    form.clientName,
+          contactPerson: form.contactPerson || undefined,
+          email:         form.email       || undefined,
+          phone:         form.phone       || undefined,
+          address:       formatAddressString(form.address) || undefined,
+          street:        form.address?.street     || undefined,
+          city:          form.address?.city       || undefined,
+          province:      form.address?.province   || undefined,
+          postalCode:    form.address?.postalCode || undefined,
+          leadSource:    form.leadSource,
+          notes:         form.notes       || undefined,
           insuranceType,
-          subType:     subType          || undefined,
+          subType:       subType          || undefined,
           questionnaire: Object.keys(questionnaire).length > 0 ? questionnaire : undefined,
           sendQuestionnaireEmail: sendEmail && Object.keys(questionnaire).length > 0,
           additionalRecipients:   sendEmail ? [...selectedRecipients] : [],
@@ -260,6 +264,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
         if (hasLogin) {
           const leadRes = await api.post('/leads', {
             clientName:      payload.clientName,
+            contactPerson:   payload.contactPerson,
             email:           payload.email,
             phone:           payload.phone,
             insuranceType:   payload.insuranceType,
@@ -291,7 +296,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   };
 
   const resetAndClose = () => {
-    setForm({ producerId: '', producerName: '', producerEmail: '', clientName: '', email: '', phone: '', address: { street: '', city: '', province: '', postalCode: '' }, leadSource: 'Website', notes: '' });
+    setForm({ producerId: '', producerName: '', producerEmail: '', clientName: '', contactPerson: '', email: '', phone: '', address: { street: '', city: '', province: '', postalCode: '' }, leadSource: 'Website', notes: '' });
     setInsuranceType(''); setSubType(''); setQuestionnaire({});
     setSelectedRecipients(new Set()); setCustomEmail(''); setCustomEmailError('');
     setWhoFills(''); setStep(0); setSubmitted(false); setSubmittedTo([]); setError('');
@@ -556,10 +561,15 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                     tag="Saves to Database"
                     tagColor="indigo"
                   />
-                  <FieldRow label="Full Name *">
+                  <FieldRow label="Business Name *">
                     <InputWithIcon icon={<User className="w-4 h-4 text-gray-400" />}
-                      type="text" placeholder="John Smith" value={form.clientName}
+                      type="text" placeholder="Acme Corp" value={form.clientName}
                       onChange={(v) => setForm({ ...form, clientName: v })} />
+                  </FieldRow>
+                  <FieldRow label="Contact Person Name">
+                    <InputWithIcon icon={<User className="w-4 h-4 text-gray-400" />}
+                      type="text" placeholder="John Smith" value={form.contactPerson}
+                      onChange={(v) => setForm({ ...form, contactPerson: v })} />
                   </FieldRow>
                   <div className="grid grid-cols-2 gap-3">
                     <FieldRow label="Mobile Number">
@@ -918,7 +928,8 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                     {!form.producerName && loggedInUser && (
                       <ReviewRow label="Producer" value={`${loggedInUser.firstName} ${loggedInUser.lastName} (self)`} />
                     )}
-                    <ReviewRow label="Client Name" value={form.clientName} />
+                    <ReviewRow label="Business Name"    value={form.clientName} />
+                    {form.contactPerson && <ReviewRow label="Contact Person" value={form.contactPerson} />}
                     <ReviewRow label="Phone"       value={form.phone || '—'} />
                     <ReviewRow label="Email"       value={form.email || '—'} />
                     <ReviewRow label="Address"     value={formatAddressString(form.address) || '—'} />

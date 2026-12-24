@@ -172,7 +172,8 @@ export default function IntakePage() {
           <p className="text-indigo-300 text-xs font-semibold tracking-widest uppercase mb-1">Oracle RMS London North</p>
           <h1 className="text-white text-2xl font-bold">Insurance Application</h1>
           <p className="text-indigo-300 text-sm mt-1">
-            {lead.insuranceType} · For <strong className="text-white">{lead.clientName}</strong>
+            {lead.insuranceType} · <strong className="text-white">{lead.clientName}</strong>
+            {lead.contactPerson && <span className="text-indigo-300"> · {lead.contactPerson}</span>}
           </p>
         </div>
 
@@ -205,11 +206,16 @@ export default function IntakePage() {
               </div>
               <div className="px-6 py-5 space-y-4">
 
-                {/* Row 1: Name + Insurance Type — always locked */}
+                {/* Row 1: Business Name + Insurance Type — always locked */}
                 <div className="grid grid-cols-2 gap-4">
-                  <ReadOnlyField label="Full Name"       value={lead.clientName}    />
+                  <ReadOnlyField label="Business Name"   value={lead.clientName}    />
                   <ReadOnlyField label="Insurance Type"  value={lead.insuranceType} />
                 </div>
+
+                {/* Contact Person — if set */}
+                {lead.contactPerson && (
+                  <ReadOnlyField label="Contact Person Name" value={lead.contactPerson} />
+                )}
 
                 {/* Row 2: Phone + Email — locked */}
                 <div className="grid grid-cols-2 gap-4">
