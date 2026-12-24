@@ -26,7 +26,7 @@ export const protect = asyncHandler(async (req, res, next) => {
     throw unauthorized('Invalid or expired token. Please log in again.');
   }
 
-  const user = await User.findById(decoded.id);
+  const user = await User.findById(decoded.id).select('+pinHash');
   if (!user) {
     throw unauthorized('User no longer exists.');
   }
