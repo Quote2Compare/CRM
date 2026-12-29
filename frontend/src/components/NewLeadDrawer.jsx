@@ -302,7 +302,8 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
           if (leadId && sendEmail && Object.keys(questionnaire).length > 0 && selectedRecipients.size > 0) {
             await api.post(`/leads/${leadId}/intake/self-submit`, {
               questionnaire,
-              subType: subType || '',
+              subType:              subType || '',
+              additionalRecipients: [...selectedRecipients],
             }).catch(() => {});
           }
           res = { data: { emailsSentTo: sendEmail ? [...selectedRecipients] : [] } };
@@ -945,12 +946,16 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                   <div className="space-y-2">
                     {producers.map((p) => (
                       <button key={p._id}
-                        onClick={() => setForm((f) => ({
-                          ...f,
-                          producerId:    p._id,
-                          producerName:  `${p.firstName} ${p.lastName}`,
-                          producerEmail: p.email,
-                        }))}
+                        onClick={() => {
+                          setForm((f) => ({
+                            ...f,
+                            producerId:    p._id,
+                            producerName:  `${p.firstName} ${p.lastName}`,
+                            producerEmail: p.email,
+                          }));
+                          // Auto-add assigned producer to recipients
+                          setSelectedRecipients((prev) => new Set([...prev, p.email]));
+                        }}
                         className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
                           form.producerId === p._id
                             ? 'border-indigo-500 bg-indigo-50'

@@ -388,16 +388,23 @@ export const selfSubmitIntake = asyncHandler(async (req, res) => {
 
   if (!lead) throw notFoundErr('Lead not found');
 
-  const { questionnaire = {}, subType = '' } = req.body;
+  const { questionnaire = {}, subType = '', additionalRecipients = [] } = req.body;
 
   if (!Object.keys(questionnaire).length) throw badRequest('No questionnaire data provided.');
 
   const producer = lead.assignedProducer || lead.ownerProducerId || req.user;
 
-  // Build recipients
+  // Build recipients — start with producer + current user, then merge frontend selections
   const toAddresses = new Set();
-  if (producer?.email)                               toAddresses.add(producer.email);
-  if (req.user.email && req.user.email !== producer?.email) toAddresses.add(req.user.email);
+  if (producer?.email)                                        toAddresses.add(producer.email);
+  if (req.user.email && req.user.email !== producer?.email)  toAddresses.add(req.user.email);
+
+  // Add any recipients explicitly selected on the frontend
+  if (Array.isArray(additionalRecipients)) {
+    additionalRecipients.forEach((e) => {
+      if (e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) toAddresses.add(e);
+    });
+  }
 
   const intakeInbox = process.env.INTAKE_INBOX_EMAIL || '';
   if (intakeInbox && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intakeInbox)) {
