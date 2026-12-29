@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Eye, Trophy, ThumbsDown, Columns, Target } from 'lucide-react';
+import { Plus, Search, Eye, Trophy, ThumbsDown, Columns, Target, Archive, ArchiveRestore } from 'lucide-react';
 import api from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Card, StatusBadge, EmptyState, Pagination } from '../components/ui.jsx';
@@ -113,6 +113,7 @@ export default function Leads() {
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage]             = useState(1);
   const [showQuickLead, setShowQuickLead] = useState(false);
+  const [showArchived, setShowArchived]   = useState(false);
   const [wonNotice, setWonNotice]   = useState({ show: false, clientName: '', clientId: '', leadId: '' });
   const [wonLostModal, setWonLostModal]   = useState({ open: false, type: 'won', lead: null });
   const [wonLostLoading, setWonLostLoading] = useState(false);
@@ -120,11 +121,11 @@ export default function Leads() {
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/leads', { params: { page, limit: 20, search: search || undefined, leadStatus: statusFilter || undefined } });
+      const res = await api.get('/leads', { params: { page, limit: 20, search: search || undefined, leadStatus: statusFilter || undefined, archived: showArchived ? 'true' : undefined } });
       setLeads(res.data.data);
       setPagination(res.data.pagination);
     } catch { } finally { setLoading(false); }
-  }, [page, search, statusFilter]);
+  }, [page, search, statusFilter, showArchived]);
 
   useEffect(() => { fetchLeads(); }, [fetchLeads]);
 
@@ -158,6 +159,17 @@ export default function Leads() {
     } finally { setWonLostLoading(false); }
   };
 
+  /* ── Archive handler ────────────────────────────────── */
+  const handleArchive = async (lead) => {
+    try {
+      await api.patch(`/leads/${lead._id}/archive`);
+      toast.success(lead.isArchived ? 'Lead unarchived' : 'Lead archived');
+      fetchLeads();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update lead');
+    }
+  };
+
   /* ── Resolve display owner ───────────────────────────── */
   const getOwnerDisplay = (l) => {
     // Producer-created lead: show assigned producer as owner
@@ -178,7 +190,14 @@ export default function Leads() {
         <h1 className="text-xl font-bold text-slate-800">Leads</h1>
         <div className="flex gap-2">
           <button onClick={() => navigate('/leads/kanban')} className="btn-outline"><Columns className="w-4 h-4" /> Pipeline</button>
-          {user.role !== 'manager' && (
+          <button
+            onClick={() => { setShowArchived((v) => !v); setPage(1); }}
+            className={showArchived ? 'btn-primary' : 'btn-outline'}
+            title={showArchived ? 'Showing archived' : 'Show archived leads'}
+          >
+            <Archive className="w-4 h-4" /> {showArchived ? 'Archived' : 'Archived'}
+          </button>
+          {user.role !== 'manager' && !showArchived && (
             <button onClick={() => setShowQuickLead(true)} className="btn-primary"><Plus className="w-4 h-4" /> New Lead</button>
           )}
         </div>
@@ -259,12 +278,19 @@ export default function Leads() {
                         <button onClick={() => navigate(`/leads/${l._id}`)} className="btn-outline py-1 px-2 text-xs" title="View">
                           <Eye className="w-3.5 h-3.5" />
                         </button>
-                        {l.leadStatus !== 'Won' && l.leadStatus !== 'Lost' && (
+                        {!showArchived && l.leadStatus !== 'Won' && l.leadStatus !== 'Lost' && (
                           <>
                             <button onClick={() => handleMarkWon(l)}  className="btn-success py-1 px-2 text-xs" title="Mark Won"><Trophy className="w-3.5 h-3.5" /></button>
                             <button onClick={() => handleMarkLost(l)} className="btn-danger  py-1 px-2 text-xs" title="Mark Lost"><ThumbsDown className="w-3.5 h-3.5" /></button>
                           </>
                         )}
+                        <button
+                          onClick={() => handleArchive(l)}
+                          className="btn-outline py-1 px-2 text-xs"
+                          title={l.isArchived ? 'Unarchive' : 'Archive'}
+                        >
+                          {l.isArchived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                        </button>
                       </div>
                     </td>
                   </tr>

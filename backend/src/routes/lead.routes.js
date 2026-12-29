@@ -13,6 +13,7 @@ import {
   updateLead,
   updateStatus,
   updatePriority,
+  archiveLead,
   markWon,
   markLost,
   addFollowUp,
@@ -41,6 +42,7 @@ router.delete('/:id', deleteLead);
 // Status & lifecycle
 router.patch('/:id/status',   [body('leadStatus').isString()], validate, updateStatus);
 router.patch('/:id/priority', [body('priority').isIn(['Low','Medium','High','Urgent'])], validate, updatePriority);
+router.patch('/:id/archive',  archiveLead);
 router.post('/:id/won', markWon);
 router.post('/:id/lost', [body('lossReason').optional().isString()], validate, markLost);
 

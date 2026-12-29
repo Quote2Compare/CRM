@@ -83,6 +83,13 @@ export const listLeads = asyncHandler(async (req, res) => {
 
   const filter = { ...leadScopeFilter(req) };
 
+  // Default: hide archived leads unless explicitly requested
+  if (req.query.archived === 'true') {
+    filter.isArchived = true;
+  } else {
+    filter.isArchived = { $ne: true };
+  }
+
   if (req.query.search) {
     const term = req.query.search.trim();
     filter.$and = [
@@ -384,6 +391,22 @@ export const updatePriority = asyncHandler(async (req, res) => {
   await lead.save();
   res.json({ lead, message: 'Priority updated' });
 });
+
+// PATCH /leads/:id/archive — toggle archive
+export const archiveLead = asyncHandler(async (req, res) => {
+  const lead = await Lead.findById(req.params.id);
+  assertLeadOwnership(req, lead);
+  lead.isArchived = !lead.isArchived;
+  lead.activities.push({
+    type: 'updated',
+    note: lead.isArchived ? 'Lead archived' : 'Lead unarchived',
+    createdBy: req.user._id,
+    createdAt: new Date(),
+  });
+  await lead.save();
+  res.json({ lead, message: lead.isArchived ? 'Lead archived' : 'Lead unarchived' });
+});
+
 export const markWon = asyncHandler(async (req, res) => {
   const lead = await Lead.findById(req.params.id);
   assertLeadOwnership(req, lead);
