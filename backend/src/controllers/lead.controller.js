@@ -23,6 +23,7 @@ import User from '../models/User.js';
 import { sendRawEmail, makeDeduplicationKey } from '../services/emailService.js';
 export const createLeadValidation = [
   body('clientName').trim().notEmpty().withMessage('Business / Insured\'s Name is required'),
+  body('contactPerson').optional({ nullable: true }).isString(),
   body('clientId').optional().isMongoId(),
   body('insuranceType').optional().isString(),
   body('leadSource').optional().isString(),
@@ -40,6 +41,7 @@ export const createLeadValidation = [
 export const updateLeadValidation = [
   param('id').isMongoId().withMessage('Invalid lead ID'),
   body('clientName').optional().trim().notEmpty(),
+  body('contactPerson').optional({ nullable: true }).isString(),
   body('insuranceType').optional().isString(),
   body('leadSource').optional().isString(),
   body('email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
@@ -167,6 +169,7 @@ export const createLead = asyncHandler(async (req, res) => {
   const {
     clientId,
     clientName,
+    contactPerson,
     email,
     phone,
     insuranceType,
@@ -215,6 +218,7 @@ export const createLead = asyncHandler(async (req, res) => {
   const lead = await Lead.create({
     leadId: await ids.lead(),
     clientName: resolvedClientName,
+    contactPerson: contactPerson || '',
     email: resolvedEmail || '',
     phone: resolvedPhone || '',
     insuranceType: insuranceType || '',
