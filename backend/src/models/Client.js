@@ -15,6 +15,7 @@ const ownershipHistoryEntrySchema = new Schema(
 const clientSchema = new Schema(
   {
     clientId: { type: String, unique: true, index: true },
+    businessName:  { type: String, trim: true, default: '' },
     firstName: { type: String, required: true, trim: true },
     lastName:  { type: String, required: false, trim: true, default: '' },
     email: {

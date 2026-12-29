@@ -158,6 +158,7 @@ export const createClient = asyncHandler(async (req, res) => {
 
   const client = await Client.create({
     clientId: await ids.client(),
+    businessName: req.body.businessName || '',
     firstName: req.body.firstName,
     lastName:  req.body.lastName  || '',
     email:     email              || '',
@@ -205,7 +206,7 @@ export const updateClient = asyncHandler(async (req, res) => {
     }
   }
 
-  const updatable = ['firstName', 'lastName', 'email', 'phone', 'street', 'city', 'province', 'postalCode', 'leadSource', 'notes', 'isActive'];
+  const updatable = ['businessName', 'firstName', 'lastName', 'email', 'phone', 'street', 'city', 'province', 'postalCode', 'leadSource', 'notes', 'isActive'];
   for (const f of updatable) {
     if (req.body[f] !== undefined) client[f] = req.body[f];
   }

@@ -24,7 +24,7 @@ export default function Clients() {
   const [selectedClient, setSelectedClient] = useState(null);
   const [producers, setProducers] = useState([]);
   const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '',
+    businessName: '', firstName: '', lastName: '', email: '', phone: '',
     address: { street: '', city: '', province: '', postalCode: '' },
     leadSource: '', notes: '',
   });
@@ -71,7 +71,7 @@ export default function Clients() {
         postalCode: form.address.postalCode,
       });
       setShowCreate(false);
-      setForm({ firstName: '', lastName: '', email: '', phone: '', address: { street:'', city:'', province:'', postalCode:'' }, leadSource: '', notes: '' });
+      setForm({ businessName: '', firstName: '', lastName: '', email: '', phone: '', address: { street:'', city:'', province:'', postalCode:'' }, leadSource: '', notes: '' });
       setDuplicates([]);
       fetchClients();
     } catch (err) {
@@ -175,7 +175,7 @@ export default function Clients() {
       </Card>
 
       {/* Create Client Modal */}
-      <Modal open={showCreate} onClose={() => { setShowCreate(false); setDuplicates([]); setError(''); setForm({ firstName:'', lastName:'', email:'', phone:'', address:{ street:'', city:'', province:'', postalCode:'' }, leadSource:'', notes:'' }); }} title="New Client" size="lg">
+      <Modal open={showCreate} onClose={() => { setShowCreate(false); setDuplicates([]); setError(''); setForm({ businessName:'', firstName:'', lastName:'', email:'', phone:'', address:{ street:'', city:'', province:'', postalCode:'' }, leadSource:'', notes:'' }); }} title="New Client" size="lg">
         {error && <div className="mb-3 p-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded">{error}</div>}
         {duplicates.length > 0 && (
           <div className="mb-3 p-2 bg-amber-50 border border-amber-200 rounded text-sm">
@@ -184,9 +184,10 @@ export default function Clients() {
           </div>
         )}
         <form onSubmit={handleCreate} className="space-y-3">
+          <Input label="Business Name" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} placeholder="Company / Business name" />
           <div className="grid grid-cols-2 gap-3">
-            <Input label="First Name *" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-            <Input label="Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+            <Input label="Contact First Name *" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+            <Input label="Contact Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Email" type="email" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); checkDuplicates(e.target.value, form.phone); }} />
