@@ -13,11 +13,12 @@ import logActivity from '../utils/activityLogger.js';
 import { sendRawEmail } from '../services/emailService.js';
 
 export const createClientValidation = [
+  body('businessName').optional().trim(),
   body('firstName').trim().notEmpty().withMessage('First name is required'),
   body('lastName').optional({ nullable: true }).trim(),
   body('email').optional({ nullable: true }).isEmail().withMessage('Email must be valid').normalizeEmail(),
   body('phone').optional({ nullable: true }).isString(),
-  body('address').optional().isString(),
+  body('address').optional(),
   body('country').optional().isString(),
   body('leadSource').optional().isString(),
   body('notes').optional().isString(),
@@ -25,11 +26,12 @@ export const createClientValidation = [
 
 export const updateClientValidation = [
   param('id').isMongoId().withMessage('Invalid client ID'),
+  body('businessName').optional().trim(),
   body('firstName').optional().trim().notEmpty(),
   body('lastName').optional().trim().notEmpty(),
   body('email').optional({ nullable: true }).isEmail().normalizeEmail(),
   body('phone').optional({ nullable: true }).isString(),
-  body('address').optional().isString(),
+  body('address').optional(),
   body('country').optional().isString(),
   body('leadSource').optional().isString(),
   body('notes').optional().isString(),
