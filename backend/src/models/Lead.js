@@ -36,6 +36,7 @@ const leadSchema = new Schema(
     clientId: { type: Schema.Types.ObjectId, ref: 'Client', index: true },
     clientName:    { type: String, required: true, trim: true },
     contactPerson: { type: String, trim: true, default: '' },
+    contactPersonLastName: { type: String, trim: true, default: '' },
     email: { type: String, trim: true, lowercase: true, default: '' },
     phone: { type: String, trim: true, default: '' },
     insuranceType: { type: String, trim: true, default: '' },

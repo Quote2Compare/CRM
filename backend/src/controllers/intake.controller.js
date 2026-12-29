@@ -220,6 +220,7 @@ export const verifyIntakeToken = asyncHandler(async (req, res) => {
     lead: {
       clientName:    lead.clientName,
       contactPerson: lead.contactPerson || '',
+      contactPersonLastName: lead.contactPersonLastName || '',
       email:         lead.email,
       phone:         lead.phone,
       insuranceType: lead.insuranceType,

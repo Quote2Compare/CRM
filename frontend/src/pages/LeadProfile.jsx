@@ -38,7 +38,7 @@ export default function LeadProfile() {
     api.get(`/leads/${id}`).then((r) => {
       setData(r.data);
       const l = r.data.lead;
-      setForm({ clientName: l.clientName, contactPerson: l.contactPerson || '', email: l.email, phone: l.phone, insuranceType: l.insuranceType, leadSource: l.leadSource, expectedPremium: l.expectedPremium, currency: l.currency, priority: l.priority, leadStatus: l.leadStatus, nextFollowUpDate: l.nextFollowUpDate ? l.nextFollowUpDate.substring(0,10) : '', notes: l.notes, referredBy: l.referredBy || '' });
+      setForm({ clientName: l.clientName, contactPerson: l.contactPerson || '', contactPersonLastName: l.contactPersonLastName || '', email: l.email, phone: l.phone, insuranceType: l.insuranceType, leadSource: l.leadSource, expectedPremium: l.expectedPremium, currency: l.currency, priority: l.priority, leadStatus: l.leadStatus, nextFollowUpDate: l.nextFollowUpDate ? l.nextFollowUpDate.substring(0,10) : '', notes: l.notes, referredBy: l.referredBy || '' });
     }).catch(() => navigate('/leads')).finally(() => setLoading(false));
   };
 
@@ -212,6 +212,7 @@ export default function LeadProfile() {
               {[
                 ['Lead ID', lead.leadId], ['Business / Insured\'s Name', lead.clientName], ['Email', lead.email || '—'],
                 ['Phone', lead.phone || '—'], ['Contact Person First Name', lead.contactPerson || '—'],
+                ['Contact Person Last Name', lead.contactPersonLastName || '—'],
                 ['Insurance Type', lead.insuranceType || '—'],
                 ['Lead Source', lead.leadSource || '—'], ['Expected Premium', lead.expectedPremium ? `${lead.currency} ${lead.expectedPremium.toLocaleString()}` : '—'],
                 ['Priority', lead.priority], ['Status', lead.leadStatus],
@@ -272,6 +273,7 @@ export default function LeadProfile() {
             <Input label="Business / Insured's Name" value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} />
             <Input label="Contact Person First Name" value={form.contactPerson || ''} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} />
           </div>
+          <Input label="Contact Person Last Name" value={form.contactPersonLastName || ''} onChange={(e) => setForm({ ...form, contactPersonLastName: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>

@@ -218,6 +218,9 @@ export default function IntakePage() {
                 {lead.contactPerson && (
                   <ReadOnlyField label="Contact Person First Name" value={lead.contactPerson} />
                 )}
+                {lead.contactPersonLastName && (
+                  <ReadOnlyField label="Contact Person Last Name" value={lead.contactPersonLastName} />
+                )}
 
                 {/* Row 2: Phone + Email — locked */}
                 <div className="grid grid-cols-2 gap-4">

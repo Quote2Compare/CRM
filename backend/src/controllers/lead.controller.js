@@ -24,6 +24,7 @@ import { sendRawEmail, makeDeduplicationKey } from '../services/emailService.js'
 export const createLeadValidation = [
   body('clientName').trim().notEmpty().withMessage('Business / Insured\'s Name is required'),
   body('contactPerson').optional({ nullable: true }).isString(),
+  body('contactPersonLastName').optional({ nullable: true }).isString(),
   body('clientId').optional().isMongoId(),
   body('insuranceType').optional().isString(),
   body('leadSource').optional().isString(),
@@ -42,6 +43,7 @@ export const updateLeadValidation = [
   param('id').isMongoId().withMessage('Invalid lead ID'),
   body('clientName').optional().trim().notEmpty(),
   body('contactPerson').optional({ nullable: true }).isString(),
+  body('contactPersonLastName').optional({ nullable: true }).isString(),
   body('insuranceType').optional().isString(),
   body('leadSource').optional().isString(),
   body('email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
@@ -177,6 +179,7 @@ export const createLead = asyncHandler(async (req, res) => {
     clientId,
     clientName,
     contactPerson,
+    contactPersonLastName,
     email,
     phone,
     insuranceType,
@@ -226,6 +229,7 @@ export const createLead = asyncHandler(async (req, res) => {
     leadId: await ids.lead(),
     clientName: resolvedClientName,
     contactPerson: contactPerson || '',
+    contactPersonLastName: contactPersonLastName || '',
     email: resolvedEmail || '',
     phone: resolvedPhone || '',
     insuranceType: insuranceType || '',
@@ -438,9 +442,8 @@ export const markWon = asyncHandler(async (req, res) => {
     const firstName = lead.contactPerson
       ? (contactParts[0] || lead.contactPerson)
       : ((lead.clientName || '').trim().split(/\s+/)[0] || 'Unknown');
-    const lastName = lead.contactPerson && contactParts.length > 1
-      ? contactParts.slice(1).join(' ')
-      : '';
+    const lastName = lead.contactPersonLastName ||
+      (lead.contactPerson && contactParts.length > 1 ? contactParts.slice(1).join(' ') : '');
 
     // Check for duplicate by email or phone before creating
     let existingClient = null;

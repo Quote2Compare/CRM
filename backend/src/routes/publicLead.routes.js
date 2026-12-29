@@ -57,6 +57,7 @@ router.post(
   [
     body('clientName').trim().notEmpty().withMessage('Business / Insured\'s Name is required'),
     body('contactPerson').optional({ nullable: true }).isString(),
+    body('contactPersonLastName').optional({ nullable: true }).isString(),
     body('producerId').isMongoId().withMessage('Please select a producer'),
     body('insuranceType').notEmpty().withMessage('Insurance type is required'),
     body('email').optional({ nullable: true }).isEmail().normalizeEmail(),
@@ -79,6 +80,7 @@ router.post(
   [
     body('clientName').trim().notEmpty().withMessage('Business / Insured\'s Name is required'),
     body('contactPerson').optional({ nullable: true }).isString(),
+    body('contactPersonLastName').optional({ nullable: true }).isString(),
     body('producerId').isMongoId().withMessage('Please select a producer'),
     body('insuranceType').notEmpty().withMessage('Insurance type is required'),
     body('email').isEmail().normalizeEmail().withMessage('Valid client email is required'),
