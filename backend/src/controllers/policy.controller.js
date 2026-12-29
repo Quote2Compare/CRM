@@ -6,6 +6,7 @@ import Client from '../models/Client.js';
 import Insurer from '../models/Insurer.js';
 import Product from '../models/Product.js';
 import Renewal from '../models/Renewal.js';
+import { REMINDER_SCHEDULE } from '../models/Renewal.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { badRequest, notFoundErr, forbidden } from '../utils/errors.js';
 import { paginateResults } from '../utils/pagination.js';
@@ -248,6 +249,29 @@ export const issuePolicy = asyncHandler(async (req, res) => {
   policy.issuanceRequirementsMet = true;
   policy.issuedAt             = new Date();
   await policy.save();
+
+  // Auto-create renewal record if expiryDate is set and no pending renewal exists
+  if (policy.expiryDate) {
+    const existing = await Renewal.findOne({ originalPolicyId: policy._id, status: 'Pending' });
+    if (!existing) {
+      const reminders = REMINDER_SCHEDULE.map((days) => ({
+        daysBeforeExpiry: days,
+        reminderDate: new Date(policy.expiryDate.getTime() - days * 24 * 60 * 60 * 1000),
+        sent: false,
+        sentAt: null,
+      }));
+      await Renewal.create({
+        renewalNumber:    ids.renewal(),
+        originalPolicyId: policy._id,
+        clientId:         policy.clientId,
+        producerId:       policy.producerId,
+        expiryDate:       policy.expiryDate,
+        status:           'Pending',
+        reminders,
+        createdBy:        req.user._id,
+      });
+    }
+  }
 
   await logActivity({
     type:        'update',
