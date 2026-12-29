@@ -7,7 +7,7 @@ import WonLostModal from '../components/WonLostModal.jsx';
 import IntakeFormModal from '../components/IntakeFormModal.jsx';
 import { useToast } from '../components/Toast.jsx';
 
-const STATUSES = ['New','Contacted','Follow-up','Interested','In Progress','Won','Lost','On Hold'];
+const STATUSES = ['New','Contacted','Info Gathered','Quote Request Sent','Quote Presented','Abended','Won','Lost','On Hold'];
 const AVAILABLE_EMAIL_FIELDS = [
   { key: 'clientName', label: 'Client Name' }, { key: 'insuranceType', label: 'Insurance Type' },
   { key: 'leadSource', label: 'Lead Source' }, { key: 'expectedPremium', label: 'Expected Premium' },

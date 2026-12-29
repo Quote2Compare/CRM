@@ -9,14 +9,17 @@ import { useToast } from '../components/Toast.jsx';
 import NewLeadDrawer from '../components/NewLeadDrawer.jsx';
 import WonLostModal from '../components/WonLostModal.jsx';
 
-const STATUSES   = ['New','Contacted','Follow-up','Interested','In Progress','Won','Lost','On Hold'];
+const STATUSES   = ['New','Contacted','Info Gathered','Quote Request Sent','Quote Presented','Abended','Won','Lost','On Hold'];
 const PRIORITIES = ['Low','Medium','High','Urgent'];
 
 /* ── Inline Status Dropdown ──────────────────────────────── */
 const STATUS_COLORS = {
   New: 'bg-blue-100 text-blue-700', Contacted: 'bg-gray-100 text-gray-600',
-  'Follow-up': 'bg-amber-100 text-amber-700', Interested: 'bg-purple-100 text-purple-700',
-  'In Progress': 'bg-amber-100 text-amber-700', Won: 'bg-emerald-100 text-emerald-700',
+  'Info Gathered': 'bg-purple-100 text-purple-700',
+  'Quote Request Sent': 'bg-amber-100 text-amber-700',
+  'Quote Presented': 'bg-orange-100 text-orange-700',
+  Abended: 'bg-red-100 text-red-700',
+  Won: 'bg-emerald-100 text-emerald-700',
   Lost: 'bg-red-100 text-red-700', 'On Hold': 'bg-gray-100 text-gray-500',
 };
 

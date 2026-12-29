@@ -43,8 +43,10 @@ export function Badge({ children, color = 'gray' }) {
 }
 
 const STATUS_COLORS = {
-  New: 'blue', Contacted: 'gray', 'Follow-up': 'yellow', Interested: 'purple',
-  'In Progress': 'yellow', Won: 'green', Lost: 'red', 'On Hold': 'gray',
+  New: 'blue', Contacted: 'gray',
+  'Info Gathered': 'purple', 'Quote Request Sent': 'yellow',
+  'Quote Presented': 'orange', Abended: 'red',
+  Won: 'green', Lost: 'red', 'On Hold': 'gray',
   Draft: 'gray', 'Policy Issuance Pending': 'yellow', Active: 'green',
   'Expiring Soon': 'orange', 'Renewal Pending': 'yellow', Cancelled: 'red',
   Expired: 'red', 'Not Taken Up': 'red',
