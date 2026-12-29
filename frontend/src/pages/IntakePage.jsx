@@ -6,7 +6,10 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, ChevronRight, ChevronLeft, Send, Loader2 } from 'lucide-react';
-import api from '../services/api.js';
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || '';
+const intakeApi = axios.create({ baseURL: `${API_URL}/api/v1`, headers: { 'Content-Type': 'application/json' } });
 
 /* ── Read-only display field ─────────────────────────────── */
 function ReadOnlyField({ label, value }) {
@@ -65,7 +68,7 @@ export default function IntakePage() {
 
   /* ── Verify token on load ─────────────────────────────── */
   useEffect(() => {
-    api.get(`/intake/${token}`)
+    intakeApi.get(`/intake/${token}`)
       .then((r) => {
         setTokenData(r.data);
         // Pre-fill ALL client details from lead
@@ -95,7 +98,7 @@ export default function IntakePage() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      await api.post(`/intake/${token}/submit`, {
+      await intakeApi.post(`/intake/${token}/submit`, {
         clientDetails,
         questionnaire,
         subType,
