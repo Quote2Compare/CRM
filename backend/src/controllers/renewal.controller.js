@@ -136,3 +136,29 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
 
   res.json({ pending, expiring30, expiring90, inProgress });
 });
+
+// PATCH /renewals/:id — update status and/or remindersSent count
+export const updateRenewal = asyncHandler(async (req, res) => {
+  const renewal = await Renewal.findById(req.params.id);
+  if (!renewal) throw notFoundErr('Renewal not found');
+
+  const { status, remindersSent } = req.body;
+
+  if (status) {
+    if (!RENEWAL_STATUSES.includes(status)) throw badRequest('Invalid status.');
+    renewal.status = status;
+  }
+
+  // remindersSent: number — mark that many reminders as sent (from the beginning)
+  if (remindersSent !== undefined) {
+    const count = Math.max(0, Math.min(Number(remindersSent), renewal.reminders.length));
+    renewal.reminders = renewal.reminders.map((r, i) => ({
+      ...r.toObject(),
+      sent: i < count,
+      sentAt: i < count ? (r.sentAt || new Date()) : null,
+    }));
+  }
+
+  await renewal.save();
+  res.json({ renewal, message: 'Renewal updated' });
+});

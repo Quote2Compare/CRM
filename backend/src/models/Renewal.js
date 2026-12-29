@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
-export const RENEWAL_STATUSES = ['Pending', 'In Progress', 'Renewed', 'Lapsed', 'Cancelled'];
+export const RENEWAL_STATUSES = ['Pending', 'In Progress', 'Done', 'Lapsed', 'Cancelled'];
 
 const reminderSchema = new Schema(
   {

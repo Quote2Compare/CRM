@@ -8,6 +8,7 @@ import {
   createRenewal,
   processRenewal,
   getRenewalStats,
+  updateRenewal,
 } from '../controllers/renewal.controller.js';
 
 const router = Router();
@@ -19,5 +20,6 @@ router.get('/stats', getRenewalStats);
 router.get('/:id', getRenewal);
 router.post('/', [body('policyId').isMongoId().withMessage('Policy ID is required'), body('notes').optional().isString()], validate, createRenewal);
 router.post('/:id/process', [body('newPolicyId').optional().isMongoId()], validate, processRenewal);
+router.patch('/:id', [body('status').optional().isString(), body('remindersSent').optional().isNumeric()], validate, updateRenewal);
 
 export default router;
