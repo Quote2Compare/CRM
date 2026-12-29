@@ -21,7 +21,9 @@ function rowStyle(r) {
 
 function DaysLeftCell({ r }) {
   const d = getDaysLeft(r.expiryDate);
-  if (r.status === 'Done') return <span className="text-xs text-emerald-600 font-medium">Done</span>;
+  if (r.status === 'Done')      return <span className="text-xs text-emerald-600 font-medium">Done</span>;
+  if (r.status === 'Lapsed')    return <span className="text-xs text-red-500 font-medium">Lapsed</span>;
+  if (r.status === 'Cancelled') return <span className="text-xs text-gray-400 font-medium">Cancelled</span>;
   if (d <= 0)  return <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700"><AlertTriangle className="w-3 h-3" /> Expired</span>;
   if (d <= 7)  return <span className="inline-flex items-center gap-1 text-xs font-bold text-red-600"><AlertTriangle className="w-3 h-3" /> {d}d</span>;
   if (d <= 30) return <span className="text-xs font-semibold text-amber-600">{d}d</span>;
@@ -35,6 +37,7 @@ export default function Renewals() {
   const [page, setPage]           = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [updating, setUpdating]   = useState(''); // renewal _id being updated
+  const [error, setError]         = useState('');
 
   const fetchRenewals = useCallback(async () => {
     setLoading(true);
@@ -42,7 +45,10 @@ export default function Renewals() {
       const res = await api.get('/renewals', { params: { page, limit:20, status: statusFilter||undefined } });
       setRenewals(res.data.data);
       setPagination(res.data.pagination);
-    } catch {} finally { setLoading(false); }
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load renewals.');
+    } finally { setLoading(false); }
   }, [page, statusFilter]);
 
   useEffect(() => { fetchRenewals(); }, [fetchRenewals]);
@@ -52,7 +58,9 @@ export default function Renewals() {
     try {
       const res = await api.patch(`/renewals/${id}`, patch);
       setRenewals((prev) => prev.map((r) => r._id === id ? { ...r, ...res.data.renewal } : r));
-    } catch {} finally { setUpdating(''); }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Update failed.');
+    } finally { setUpdating(''); }
   };
 
   return (
@@ -64,6 +72,7 @@ export default function Renewals() {
           {STATUSES.map((s) => <option key={s}>{s}</option>)}
         </select>
       </div>
+      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl">{error}</div>}
 
       {/* Legend */}
       <div className="flex items-center gap-4 text-xs text-slate-500">
@@ -109,12 +118,11 @@ export default function Renewals() {
                             type="number"
                             min={0}
                             max={r.reminders.length}
-                            defaultValue={r.reminders.filter((x) => x.sent).length}
+                            value={r.reminders.filter((x) => x.sent).length}
                             disabled={updating === r._id}
-                            onBlur={(e) => {
+                            onChange={(e) => {
                               const val = parseInt(e.target.value, 10);
-                              const current = r.reminders.filter((x) => x.sent).length;
-                              if (!isNaN(val) && val !== current) handleUpdate(r._id, { remindersSent: val });
+                              if (!isNaN(val)) handleUpdate(r._id, { remindersSent: val });
                             }}
                             className="input py-1 px-2 text-xs w-12 text-center"
                           />

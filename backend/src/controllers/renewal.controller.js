@@ -62,9 +62,9 @@ export const createRenewal = asyncHandler(async (req, res) => {
     }
   }
 
-  // Don't create duplicate renewal for same policy
-  const existing = await Renewal.findOne({ originalPolicyId: policyId, status: 'Pending' });
-  if (existing) throw badRequest('A pending renewal already exists for this policy. Duplicate renewal prevented.');
+  // Don't create duplicate renewal for same policy (Pending or In Progress)
+  const existing = await Renewal.findOne({ originalPolicyId: policyId, status: { $in: ['Pending', 'In Progress'] } });
+  if (existing) throw badRequest('An active renewal already exists for this policy.');
 
   const reminders = REMINDER_SCHEDULE.map((days) => ({
     daysBeforeExpiry: days,
@@ -93,22 +93,25 @@ export const createRenewal = asyncHandler(async (req, res) => {
   res.status(201).json({ renewal, message: 'Renewal record created' });
 });
 
-// POST /renewals/:id/process — mark renewal as renewed and create a new policy term
+// POST /renewals/:id/process — mark renewal as done and create a new policy term
 export const processRenewal = asyncHandler(async (req, res) => {
-  const { newPolicyId, newExpiryDate } = req.body;
+  const { newPolicyId } = req.body;
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
 
+  // Ownership check for producers
+  if (req.user.role === 'producer' && renewal.producerId?.toString() !== req.user._id.toString()) {
+    throw forbidden('You can only process your own renewals.');
+  }
+
   if (newPolicyId) {
     renewal.newPolicyId = newPolicyId;
-    // Link the new policy back to the original
     await Policy.findByIdAndUpdate(newPolicyId, { previousPolicyId: renewal.originalPolicyId });
   }
 
-  renewal.status = 'Renewed';
+  renewal.status = 'Done';
   await renewal.save();
 
-  // Update original policy to Expired
   const originalPolicy = await Policy.findById(renewal.originalPolicyId);
   if (originalPolicy) {
     originalPolicy.policyStatus = 'Expired';
@@ -128,9 +131,9 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
   const upcoming90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
 
   const [pending, expiring30, expiring90, inProgress] = await Promise.all([
-    Renewal.countDocuments({ ...filter, status: 'Pending' }),
-    Renewal.countDocuments({ ...filter, status: 'Pending', expiryDate: { $gte: now, $lte: upcoming30 } }),
-    Renewal.countDocuments({ ...filter, status: 'Pending', expiryDate: { $gte: now, $lte: upcoming90 } }),
+    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] } }),
+    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] }, expiryDate: { $gte: now, $lte: upcoming30 } }),
+    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] }, expiryDate: { $gte: now, $lte: upcoming90 } }),
     Renewal.countDocuments({ ...filter, status: 'In Progress' }),
   ]);
 
@@ -142,14 +145,20 @@ export const updateRenewal = asyncHandler(async (req, res) => {
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
 
-  const { status, remindersSent } = req.body;
+  // Ownership check for producers
+  if (req.user.role === 'producer' && renewal.producerId?.toString() !== req.user._id.toString()) {
+    throw forbidden('You can only update your own renewals.');
+  }
+
+  const { status, remindersSent, notes } = req.body;
 
   if (status) {
     if (!RENEWAL_STATUSES.includes(status)) throw badRequest('Invalid status.');
     renewal.status = status;
   }
 
-  // remindersSent: number — mark that many reminders as sent (from the beginning)
+  if (notes !== undefined) renewal.notes = notes;
+
   if (remindersSent !== undefined) {
     const count = Math.max(0, Math.min(Number(remindersSent), renewal.reminders.length));
     renewal.reminders = renewal.reminders.map((r, i) => ({

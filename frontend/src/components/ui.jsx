@@ -52,8 +52,9 @@ const STATUS_COLORS = {
   Expired: 'red', 'Not Taken Up': 'red',
   Unpaid: 'red', 'Partially Paid': 'yellow', Paid: 'green', Overdue: 'red',
   'Refund Pending': 'yellow', Refunded: 'gray',
-  Estimated: 'gray', Pending: 'yellow', Approved: 'green',
-  Payable: 'blue', Reversed: 'red', Renewed: 'green', Lapsed: 'red',
+  Estimated: 'gray', Pending: 'yellow', 'In Progress': 'yellow',
+  Approved: 'green', Done: 'green',
+  Payable: 'blue', Reversed: 'red', Lapsed: 'red',
   Inactive: 'red', Sent: 'green', Failed: 'red', Retrying: 'yellow', Completed: 'green',
 };
 
