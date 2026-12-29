@@ -93,6 +93,7 @@ export default function IntakePage() {
   /* ── Submit ───────────────────────────────────────────── */
   const handleSubmit = async () => {
     setSubmitting(true);
+    setErrorMsg('');
     try {
       await api.post(`/intake/${token}/submit`, {
         clientDetails,
@@ -101,7 +102,8 @@ export default function IntakePage() {
       });
       setStatus('submitted');
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Submission failed. Please try again.');
+      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Submission failed. Please try again.';
+      setErrorMsg(msg);
     } finally { setSubmitting(false); }
   };
 
@@ -302,7 +304,7 @@ export default function IntakePage() {
               )}
 
               <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
-                <button onClick={() => setStep(0)}
+                <button onClick={() => { setStep(0); setErrorMsg(''); }}
                   className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
                   <ChevronLeft className="w-4 h-4" /> Back
                 </button>

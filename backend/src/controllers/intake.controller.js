@@ -251,9 +251,9 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
   const record = await IntakeToken.findOne({ token: req.params.token })
     .populate('producerId', 'firstName lastName email');
 
-  if (!record)                      throw badRequest('Invalid link.');
-  if (record.used)                  throw badRequest('This form has already been submitted.');
-  if (record.expiresAt < new Date()) throw badRequest('This link has expired.');
+  if (!record)                      throw badRequest('This link is invalid.');
+  if (record.used)                  throw badRequest('This form has already been submitted. Please contact your producer for a new link.');
+  if (record.expiresAt < new Date()) throw badRequest('This link has expired. Please ask your producer to resend it.');
 
   const { clientDetails = {}, questionnaire = {}, subType = '' } = req.body;
 
