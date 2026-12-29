@@ -241,15 +241,20 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
         if (hasLogin) {
           // Logged-in: create lead first then send intake link
           const leadRes = await api.post('/leads', {
-            clientName:       payload.clientName,
-            contactPerson:    payload.contactPerson,
+            clientName:            payload.clientName,
+            contactPerson:         payload.contactPerson,
             contactPersonLastName: payload.contactPersonLastName,
-            email:            payload.email,
-            phone:            payload.phone,
-            insuranceType:    payload.insuranceType,
-            leadSource:       payload.leadSource,
-            notes:            payload.notes,
-            assignedProducer: form.producerId || undefined,
+            email:                 payload.email,
+            phone:                 payload.phone,
+            street:                payload.street,
+            city:                  payload.city,
+            province:              payload.province,
+            postalCode:            payload.postalCode,
+            insuranceType:         payload.insuranceType,
+            subType:               payload.subType,
+            leadSource:            payload.leadSource,
+            notes:                 payload.notes,
+            assignedProducer:      form.producerId || undefined,
           });
           const leadId = leadRes.data.lead?._id;
           if (leadId) {
@@ -293,15 +298,20 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
         let res;
         if (hasLogin) {
           const leadRes = await api.post('/leads', {
-            clientName:      payload.clientName,
-            contactPerson:   payload.contactPerson,
+            clientName:            payload.clientName,
+            contactPerson:         payload.contactPerson,
             contactPersonLastName: payload.contactPersonLastName,
-            email:           payload.email,
-            phone:           payload.phone,
-            insuranceType:   payload.insuranceType,
-            leadSource:      payload.leadSource,
-            notes:           payload.notes,
-            assignedProducer: form.producerId || undefined,
+            email:                 payload.email,
+            phone:                 payload.phone,
+            street:                payload.street,
+            city:                  payload.city,
+            province:              payload.province,
+            postalCode:            payload.postalCode,
+            insuranceType:         payload.insuranceType,
+            subType:               payload.subType,
+            leadSource:            payload.leadSource,
+            notes:                 payload.notes,
+            assignedProducer:      form.producerId || undefined,
           });
           const leadId = leadRes.data.lead?._id;
           if (leadId && sendEmail && Object.keys(questionnaire).length > 0 && selectedRecipients.size > 0) {
