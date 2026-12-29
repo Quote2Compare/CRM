@@ -207,7 +207,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   /* ── Submit ─────────────────────────────────────────────── */
   const handleSubmit = async () => {
     if (!form.clientName || !insuranceType) {
-      setError('Please complete all required fields (Client Name & Insurance Type).');
+      setError('Please complete all required fields (Business / Insured\'s Name & Insurance Type).');
       return;
     }
     if (whoFills === 'client' && !form.email.trim()) {
@@ -630,12 +630,12 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                     tag="Saves to Database"
                     tagColor="indigo"
                   />
-                  <FieldRow label="Business Name *">
+                  <FieldRow label="Business / Insured's Name *">
                     <InputWithIcon icon={<User className="w-4 h-4 text-gray-400" />}
                       type="text" placeholder="Acme Corp" value={form.clientName}
                       onChange={(v) => setForm({ ...form, clientName: v })} />
                   </FieldRow>
-                  <FieldRow label="Contact Person Name">
+                  <FieldRow label="Contact Person First Name">
                     <InputWithIcon icon={<User className="w-4 h-4 text-gray-400" />}
                       type="text" placeholder="John Smith" value={form.contactPerson}
                       onChange={(v) => setForm({ ...form, contactPerson: v })} />
@@ -1001,8 +1001,8 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                     {!form.producerName && loggedInUser && (
                       <ReviewRow label="Producer" value={`${loggedInUser.firstName} ${loggedInUser.lastName} (self)`} />
                     )}
-                    <ReviewRow label="Business Name"    value={form.clientName} />
-                    {form.contactPerson && <ReviewRow label="Contact Person" value={form.contactPerson} />}
+                    <ReviewRow label="Business / Insured's Name" value={form.clientName} />
+                    {form.contactPerson && <ReviewRow label="Contact Person First Name" value={form.contactPerson} />}
                     <ReviewRow label="Phone"       value={form.phone || '—'} />
                     <ReviewRow label="Email"       value={form.email || '—'} />
                     <ReviewRow label="Address"     value={formatAddressString(form.address) || '—'} />

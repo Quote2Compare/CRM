@@ -22,7 +22,7 @@ import EmailRecipient from '../models/EmailRecipient.js';
 import User from '../models/User.js';
 import { sendRawEmail, makeDeduplicationKey } from '../services/emailService.js';
 export const createLeadValidation = [
-  body('clientName').trim().notEmpty().withMessage('Client name is required'),
+  body('clientName').trim().notEmpty().withMessage('Business / Insured\'s Name is required'),
   body('clientId').optional().isMongoId(),
   body('insuranceType').optional().isString(),
   body('leadSource').optional().isString(),
@@ -406,10 +406,14 @@ export const markWon = asyncHandler(async (req, res) => {
   }
 
   if (!client) {
-    // Split clientName into first/last (best effort)
-    const nameParts = (lead.clientName || '').trim().split(/\s+/);
-    const firstName = nameParts[0] || lead.clientName || 'Unknown';
-    const lastName  = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+    // Use contactPerson for firstName/lastName, clientName as businessName
+    const contactParts = (lead.contactPerson || '').trim().split(/\s+/);
+    const firstName = lead.contactPerson
+      ? (contactParts[0] || lead.contactPerson)
+      : ((lead.clientName || '').trim().split(/\s+/)[0] || 'Unknown');
+    const lastName = lead.contactPerson && contactParts.length > 1
+      ? contactParts.slice(1).join(' ')
+      : '';
 
     // Check for duplicate by email or phone before creating
     let existingClient = null;
@@ -433,6 +437,7 @@ export const markWon = asyncHandler(async (req, res) => {
       // Create new client record from lead data
       client = await Client.create({
         clientId: await ids.client(),
+        businessName: lead.clientName || '',
         firstName,
         lastName,
         email: lead.email || '',

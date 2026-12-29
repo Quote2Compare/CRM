@@ -218,6 +218,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     // Section 1 - DB fields
     producerId,
     clientName,
+    contactPerson,
     email,
     phone,
     address,
@@ -226,12 +227,12 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     leadSource,
     notes,
     // Section 2 - email-only questionnaire
-    questionnaire,            // object { key: value }
-    sendQuestionnaireEmail,   // boolean
-    additionalRecipients,     // array of email strings chosen by user
+    questionnaire,
+    sendQuestionnaireEmail,
+    additionalRecipients,
   } = req.body;
 
-  if (!clientName) throw badRequest('Client name is required');
+  if (!clientName) throw badRequest('Business / Insured\'s Name is required');
   if (!producerId) throw badRequest('Please select a producer');
   if (!insuranceType) throw badRequest('Insurance type is required');
 
@@ -245,6 +246,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
     clientName: clientName.trim(),
     email: email?.trim() || '',
     phone: phone?.trim() || '',
+    contactPerson: contactPerson || '',
     insuranceType,
     leadSource: leadSource || 'Website',
     expectedPremium: 0,
@@ -326,7 +328,7 @@ export const submitPublicLead = asyncHandler(async (req, res) => {
       <p style="margin:0 0 12px;font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.08em;">Client Details</p>
       <table style="width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #E5E7EB;font-size:14px;">
         <tr style="background:#EEF2FF;">
-          <td style="padding:10px 16px;font-weight:700;color:#374151;width:38%;border-bottom:1px solid #E5E7EB;">Client Name</td>
+          <td style="padding:10px 16px;font-weight:700;color:#374151;width:38%;border-bottom:1px solid #E5E7EB;">Business / Insured's Name</td>
           <td style="padding:10px 16px;color:#111827;font-weight:600;border-bottom:1px solid #E5E7EB;">${escHtml(clientName)}</td>
         </tr>
         <tr style="background:#F9FAFB;">
@@ -480,6 +482,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
   const {
     producerId,
     clientName,
+    contactPerson,
     email,
     phone,
     street,
@@ -492,7 +495,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
     notes,
   } = req.body;
 
-  if (!clientName)    throw badRequest('Client name is required');
+  if (!clientName)    throw badRequest('Business / Insured\'s Name is required');
   if (!producerId)    throw badRequest('Please select a producer');
   if (!insuranceType) throw badRequest('Insurance type is required');
   if (!email?.trim()) throw badRequest('Client email is required to send the intake link');
@@ -504,6 +507,7 @@ export const sendPublicIntakeLink = asyncHandler(async (req, res) => {
   const lead = await Lead.create({
     leadId:           await ids.lead(),
     clientName:       clientName.trim(),
+    contactPerson:    contactPerson || '',
     email:            email.trim(),
     phone:            phone?.trim() || '',
     street:           street || '',

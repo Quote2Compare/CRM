@@ -9,7 +9,7 @@ import { useToast } from '../components/Toast.jsx';
 
 const STATUSES = ['New','Contacted','Info Gathered','Quote Request Sent','Quote Presented','Abended','Won','Lost','On Hold'];
 const AVAILABLE_EMAIL_FIELDS = [
-  { key: 'clientName', label: 'Client Name' }, { key: 'insuranceType', label: 'Insurance Type' },
+  { key: 'clientName', label: 'Business / Insured\'s Name' }, { key: 'insuranceType', label: 'Insurance Type' },
   { key: 'leadSource', label: 'Lead Source' }, { key: 'expectedPremium', label: 'Expected Premium' },
   { key: 'currency', label: 'Currency' }, { key: 'producerName', label: 'Producer Name' },
   { key: 'leadStatus', label: 'Lead Status' }, { key: 'notes', label: 'Notes' },
@@ -38,7 +38,7 @@ export default function LeadProfile() {
     api.get(`/leads/${id}`).then((r) => {
       setData(r.data);
       const l = r.data.lead;
-      setForm({ clientName: l.clientName, email: l.email, phone: l.phone, insuranceType: l.insuranceType, leadSource: l.leadSource, expectedPremium: l.expectedPremium, currency: l.currency, priority: l.priority, leadStatus: l.leadStatus, nextFollowUpDate: l.nextFollowUpDate ? l.nextFollowUpDate.substring(0,10) : '', notes: l.notes, referredBy: l.referredBy || '' });
+      setForm({ clientName: l.clientName, contactPerson: l.contactPerson || '', email: l.email, phone: l.phone, insuranceType: l.insuranceType, leadSource: l.leadSource, expectedPremium: l.expectedPremium, currency: l.currency, priority: l.priority, leadStatus: l.leadStatus, nextFollowUpDate: l.nextFollowUpDate ? l.nextFollowUpDate.substring(0,10) : '', notes: l.notes, referredBy: l.referredBy || '' });
     }).catch(() => navigate('/leads')).finally(() => setLoading(false));
   };
 
@@ -210,8 +210,9 @@ export default function LeadProfile() {
           {tab === 'Details' && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {[
-                ['Lead ID', lead.leadId], ['Client Name', lead.clientName], ['Email', lead.email || '—'],
-                ['Phone', lead.phone || '—'], ['Insurance Type', lead.insuranceType || '—'],
+                ['Lead ID', lead.leadId], ['Business / Insured\'s Name', lead.clientName], ['Email', lead.email || '—'],
+                ['Phone', lead.phone || '—'], ['Contact Person First Name', lead.contactPerson || '—'],
+                ['Insurance Type', lead.insuranceType || '—'],
                 ['Lead Source', lead.leadSource || '—'], ['Expected Premium', lead.expectedPremium ? `${lead.currency} ${lead.expectedPremium.toLocaleString()}` : '—'],
                 ['Priority', lead.priority], ['Status', lead.leadStatus],
                 ['Follow-up Date', lead.nextFollowUpDate ? new Date(lead.nextFollowUpDate).toLocaleDateString() : '—'],
@@ -268,7 +269,10 @@ export default function LeadProfile() {
       <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Edit Lead" size="lg">
         <form onSubmit={handleUpdate} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Client Name" value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} />
+            <Input label="Business / Insured's Name" value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} />
+            <Input label="Contact Person First Name" value={form.contactPerson || ''} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">

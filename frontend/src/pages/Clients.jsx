@@ -184,7 +184,7 @@ export default function Clients() {
           </div>
         )}
         <form onSubmit={handleCreate} className="space-y-3">
-          <Input label="Business Name" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} placeholder="Company / Business name" />
+          <Input label="Business / Insured's Name" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} placeholder="Company / Business name" />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Contact Person First Name *" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
             <Input label="Contact Person Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />

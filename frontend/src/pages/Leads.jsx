@@ -207,7 +207,7 @@ export default function Leads() {
               <thead>
                 <tr>
                   <th>Lead ID</th>
-                  <th>Client</th>
+                  <th>Business / Insured's Name</th>
                   <th>Insurance</th>
                   <th>Premium</th>
                   <th>Priority</th>

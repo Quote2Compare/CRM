@@ -208,13 +208,13 @@ export default function IntakePage() {
 
                 {/* Row 1: Business Name + Insurance Type — always locked */}
                 <div className="grid grid-cols-2 gap-4">
-                  <ReadOnlyField label="Business Name"   value={lead.clientName}    />
+                  <ReadOnlyField label="Business / Insured's Name" value={lead.clientName}    />
                   <ReadOnlyField label="Insurance Type"  value={lead.insuranceType} />
                 </div>
 
                 {/* Contact Person — if set */}
                 {lead.contactPerson && (
-                  <ReadOnlyField label="Contact Person Name" value={lead.contactPerson} />
+                  <ReadOnlyField label="Contact Person First Name" value={lead.contactPerson} />
                 )}
 
                 {/* Row 2: Phone + Email — locked */}

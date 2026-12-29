@@ -177,6 +177,7 @@ export default function ClientProfile() {
       setData(r.data);
       const c = r.data.client;
       setForm({
+        businessName: c.businessName || '',
         firstName: c.firstName, lastName: c.lastName,
         email: c.email, phone: c.phone,
         address: {
@@ -283,7 +284,8 @@ export default function ClientProfile() {
           {tab === 'Details' && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {[
-                ['Client ID', client.clientId], ['First Name', client.firstName], ['Last Name', client.lastName],
+                ['Client ID', client.clientId], ['Business / Insured\'s Name', client.businessName || '—'],
+                ['Contact Person First Name', client.firstName], ['Contact Person Last Name', client.lastName],
                 ['Email', client.email || '—'], ['Phone', client.phone || '—'],
                 ['Street', client.street || '—'],
                 ['City', client.city || '—'],
@@ -450,9 +452,10 @@ export default function ClientProfile() {
       {/* Edit Modal */}
       <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Edit Client" size="lg">
         <form onSubmit={handleUpdate} className="space-y-3">
+          <Input label="Business / Insured's Name" value={form.businessName || ''} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
-            <Input label="First Name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-            <Input label="Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+            <Input label="Contact Person First Name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+            <Input label="Contact Person Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
