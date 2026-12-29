@@ -186,8 +186,8 @@ export default function Clients() {
         <form onSubmit={handleCreate} className="space-y-3">
           <Input label="Business Name" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} placeholder="Company / Business name" />
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Contact First Name *" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-            <Input label="Contact Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+            <Input label="Contact Person First Name *" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+            <Input label="Contact Person Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Email" type="email" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); checkDuplicates(e.target.value, form.phone); }} />
