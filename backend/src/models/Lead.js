@@ -5,9 +5,10 @@ const { Schema } = mongoose;
 export const LEAD_STATUSES = [
   'New',
   'Contacted',
-  'Follow-up',
-  'Interested',
-  'In Progress',
+  'Info Gathered',
+  'Quote Request Sent',
+  'Quote Presented',
+  'Abended',
   'Won',
   'Lost',
   'On Hold',
