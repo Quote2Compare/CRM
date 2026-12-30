@@ -469,8 +469,8 @@ export default function Dashboard() {
           <p className="text-[0.6875rem] font-semibold uppercase tracking-widest text-slate-400 mb-2.5">My Pipeline</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {[
-              { label:'New Leads',    value:leads.new||0,       color:'blue',   path:'/leads?leadStatus=New',         desc:'Awaiting contact' },
-              { label:'In Progress',  value:leads.inProgress||0,color:'purple', path:'/leads?leadStatus=In+Progress', desc:'Active negotiations' },
+              { label:'New Leads',    value:leads.new||0,       color:'blue',   path:'/leads?leadStatus=New',              desc:'Awaiting contact' },
+              { label:'In Progress',  value:leads.inProgress||0,color:'purple', path:'/leads?leadStatus=Info+Gathered',    desc:'Active negotiations' },
               { label:'Won',          value:leads.won||0,       color:'green',  path:'/leads?leadStatus=Won',         desc:`${leads.conversionRate}% rate` },
             ].map((m) => (
               <KpiCard key={m.label} icon={m.label==='Won'?Trophy:Target} label={m.label} value={m.value} color={m.color} sub={m.desc} onClick={() => navigate(m.path)} />

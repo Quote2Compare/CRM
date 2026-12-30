@@ -272,8 +272,8 @@ export const submitIntakeForm = asyncHandler(async (req, res) => {
   if (clientDetails.province)   { lead.province = clientDetails.province; }
   if (clientDetails.postalCode) { lead.postalCode = clientDetails.postalCode; }
 
-  // Update lead status to In Progress if still New
-  if (lead.leadStatus === 'New') lead.leadStatus = 'In Progress';
+  // Update lead status to Info Gathered if still New
+  if (lead.leadStatus === 'New') lead.leadStatus = 'Info Gathered';
 
   lead.activities.push({
     type:      'updated',

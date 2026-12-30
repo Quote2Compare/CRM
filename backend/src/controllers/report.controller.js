@@ -28,7 +28,7 @@ export const getOverview = asyncHandler(async (req, res) => {
     Lead.countDocuments({ ...leadFilter, leadStatus: 'Won' }),
     Lead.countDocuments({ ...leadFilter, leadStatus: 'Lost' }),
     Lead.countDocuments({ ...leadFilter, leadStatus: 'New' }),
-    Lead.countDocuments({ ...leadFilter, leadStatus: 'In Progress' }),
+    Lead.countDocuments({ ...leadFilter, leadStatus: { $in: ['Info Gathered', 'Quote Request Sent', 'Quote Presented'] } }),
     isProducer ? Promise.resolve(1) : User.countDocuments({ role: 'producer', isActive: true }),
     Policy.countDocuments({ ...policyFilter, policyStatus: 'Active' }),
     Policy.countDocuments({ ...policyFilter, policyStatus: 'Policy Issuance Pending' }),
