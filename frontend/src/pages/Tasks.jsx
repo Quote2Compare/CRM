@@ -112,7 +112,8 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
           </div>
           {/* Action buttons */}
           <div className="flex items-center gap-1 shrink-0">
-            {canComplete && (
+            {/* Complete button — creator only sees this, assignee/admin/manager see both */}
+            {task.status !== 'Completed' && (canEdit || isAssignee) && (
               <button
                 onClick={() => onComplete(task)}
                 title="Mark Complete"
@@ -121,8 +122,8 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
                 <Check className="w-4 h-4" />
               </button>
             )}
-            {/* Pending button — show on any non-pending task (creator/admin/manager or assignee) */}
-            {task.status !== 'Pending' && (canEdit || canComplete) && (
+            {/* Pending button — assignee + admin/manager always see it; creator does NOT */}
+            {task.status !== 'Pending' && (isAssignee || isAdminOrManager) && (
               <button
                 onClick={() => onPending(task)}
                 title="Move to Pending"

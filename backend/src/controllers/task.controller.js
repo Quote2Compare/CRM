@@ -103,16 +103,19 @@ export const updateTask = asyncHandler(async (req, res) => {
     throw forbidden('You do not have access to this task.');
   }
 
-  // Assignee (non-creator) can ONLY mark complete — save remarks too
+  // Assignee (non-creator) can mark complete OR move back to pending — save remarks too
   if (!isAdminOrManager && !isCreator && isAssignee) {
-    if (req.body.status !== 'Completed') {
-      throw forbidden('You can only mark this task as completed.');
+    if (req.body.status !== 'Completed' && req.body.status !== 'Pending') {
+      throw forbidden('You can only mark this task as completed or move it to pending.');
     }
-    task.status      = 'Completed';
-    task.completedAt = new Date();
+    task.status = req.body.status;
+    if (req.body.status === 'Completed') task.completedAt = new Date();
     if (req.body.remarks !== undefined) task.remarks = req.body.remarks;
+    if (req.body.proposedDate !== undefined) {
+      task.proposedDate = req.body.proposedDate ? new Date(req.body.proposedDate) : null;
+    }
     await task.save();
-    return res.json({ task, message: 'Task marked as completed' });
+    return res.json({ task, message: `Task marked as ${req.body.status}` });
   }
 
   // Creator / admin / manager — full edit
