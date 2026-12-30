@@ -95,11 +95,11 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
                          (isAssignee || isAdminOrMgr);
 
   // Pending button:
-  //   - Creator: ALWAYS (to track / reopen) — when task is not already Pending
-  //   - Admin/Manager: always when not Pending
-  //   - Assignee: ONLY when task is NOT Completed (can't reopen after completing)
-  const showPending    = task.status !== 'Pending' && task.status !== 'Cancelled' &&
-                         (isCreator || isAdminOrMgr || (isAssignee && task.status !== 'Completed'));
+  //   - Creator: when task is not Pending (to reopen)
+  //   - Admin/Manager: when task is not Pending
+  //   - Assignee: ALWAYS when task is NOT Completed (can propose new date even if already Pending)
+  const showPending    = task.status !== 'Cancelled' && task.status !== 'Completed' &&
+                         (isCreator || isAdminOrMgr || isAssignee);
 
   return (
     <div className={`bg-white rounded-2xl border ${over ? 'border-red-200' : 'border-slate-200'} overflow-hidden transition-shadow hover:shadow-md`}>
