@@ -12,7 +12,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   X, ChevronRight, ChevronLeft, User, Phone, Mail,
-  Shield, Send, CheckCircle2, ClipboardList, Link2, Loader2,
+  Shield, Send, CheckCircle2, ClipboardList, Link2, Loader2, Plus, Trash2,
 } from 'lucide-react';
 import api from '../services/api.js';
 import CanadaAddressFields, { formatAddressString } from './CanadaAddressFields.jsx';
@@ -78,6 +78,11 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   const [subType, setSubType]             = useState('');
   const [questionnaire, setQuestionnaire] = useState({});
   const [sendEmail, setSendEmail]         = useState(true);
+  // Dynamic claims/tickets for Auto Insurance
+  const [claims, setClaims]     = useState([]);
+  const [tickets, setTickets]   = useState([]);
+  const [d2Claims, setD2Claims] = useState([]);
+  const [d2Tickets, setD2Tickets] = useState([]);
 
   // Email recipients
   const [availableRecipients, setAvailableRecipients] = useState({ managers: [], admins: [], producers: [] });
@@ -340,6 +345,7 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
   const resetAndClose = () => {
     setForm({ producerId: '', producerName: '', producerEmail: '', clientName: '', contactPerson: '', contactPersonLastName: '', email: '', phone: '', address: { street: '', city: '', province: '', postalCode: '' }, leadSource: 'Website', notes: '' });
     setInsuranceType(''); setSubType(''); setQuestionnaire({});
+    setClaims([]); setTickets([]); setD2Claims([]); setD2Tickets([]);
     setSelectedRecipients(new Set()); setCustomEmail(''); setCustomEmailError('');
     setWhoFills(''); setStep(0); setSubmitted(false); setSubmittedTo([]); setError('');
     setPin(''); setPinVerified(false); setPinChecking(false);
@@ -900,21 +906,71 @@ export default function NewLeadDrawer({ open, onClose, loggedInUser }) {
                       <div className="spinner" style={{ width: '2rem', height: '2rem' }} />
                     </div>
                   ) : (
-                    Object.entries(grouped).map(([sectionName, sectionQs]) => (
-                      <div key={sectionName}>
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700
-                          bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
-                          {sectionName}
-                        </h4>
-                        <div className="space-y-3">
-                          {sectionQs.map((q) => (
-                            <QuestionField key={q.key} question={q}
-                              value={questionnaire[q.key] || ''}
-                              onChange={(v) => setQ(q.key, v)} />
-                          ))}
+                    Object.entries(grouped).map(([sectionName, sectionQs]) => {
+                      // Hide Driver 2 section if otherDriver !== 'Yes'
+                      if (sectionName === 'Driver 2' && questionnaire.otherDriver !== 'Yes') return null;
+
+                      // Filter visible questions
+                      const visibleQs = sectionQs.filter((q) => {
+                        if (q.showIf && questionnaire[q.showIf.key] !== q.showIf.value) return false;
+                        if (q.key === 'dailyKm'   && questionnaire.usage    !== 'Commute') return false;
+                        if (q.key === 'd2DailyKm' && questionnaire.d2Usage  !== 'Commute') return false;
+                        return true;
+                      });
+                      if (visibleQs.length === 0) return null;
+
+                      return (
+                        <div key={sectionName}>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700
+                            bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
+                            {sectionName}
+                          </h4>
+                          <div className="space-y-3">
+                            {visibleQs.map((q) => {
+                              // Claims
+                              if (q.key === 'claims') return (
+                                <div key={q.key} className="space-y-2">
+                                  <QuestionField question={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} />
+                                  {questionnaire.claims === 'Yes' && (
+                                    <DrawerClaimsSection claims={claims} onChange={setClaims} />
+                                  )}
+                                </div>
+                              );
+                              if (q.key === 'd2Claims') return (
+                                <div key={q.key} className="space-y-2">
+                                  <QuestionField question={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} />
+                                  {questionnaire.d2Claims === 'Yes' && (
+                                    <DrawerClaimsSection claims={d2Claims} onChange={setD2Claims} />
+                                  )}
+                                </div>
+                              );
+                              // Tickets
+                              if (q.key === 'tickets') return (
+                                <div key={q.key} className="space-y-2">
+                                  <QuestionField question={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} />
+                                  {questionnaire.tickets === 'Yes' && (
+                                    <DrawerTicketsSection tickets={tickets} onChange={setTickets} />
+                                  )}
+                                </div>
+                              );
+                              if (q.key === 'd2Tickets') return (
+                                <div key={q.key} className="space-y-2">
+                                  <QuestionField question={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} />
+                                  {questionnaire.d2Tickets === 'Yes' && (
+                                    <DrawerTicketsSection tickets={d2Tickets} onChange={setD2Tickets} />
+                                  )}
+                                </div>
+                              );
+                              return (
+                                <QuestionField key={q.key} question={q}
+                                  value={questionnaire[q.key] || ''}
+                                  onChange={(v) => setQ(q.key, v)} />
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}
@@ -1165,6 +1221,56 @@ function InputWithIcon({ icon, onChange, ...props }) {
     <div className="relative">
       <div className="absolute left-3 top-1/2 -translate-y-1/2">{icon}</div>
       <input {...props} className="input pl-9" onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function DrawerClaimsSection({ claims, onChange }) {
+  const add    = () => onChange([...claims, { claimDate: '', claimType: '', atFault: '' }]);
+  const remove = (i) => onChange(claims.filter((_, idx) => idx !== i));
+  const update = (i, f, v) => { const u = [...claims]; u[i] = { ...u[i], [f]: v }; onChange(u); };
+  return (
+    <div className="space-y-2 pl-2 border-l-2 border-indigo-200">
+      {claims.map((c, i) => (
+        <div key={i} className="bg-indigo-50 rounded-xl p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-indigo-700">Claim {i + 1}</span>
+            <button type="button" onClick={() => remove(i)} className="text-red-400 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+          </div>
+          <input type="date" value={c.claimDate} onChange={(e) => update(i, 'claimDate', e.target.value)} className="input text-sm" placeholder="Claim Date" />
+          <input type="text" value={c.claimType} onChange={(e) => update(i, 'claimType', e.target.value)} className="input text-sm" placeholder="Reason / Type of Claim" />
+          <select value={c.atFault} onChange={(e) => update(i, 'atFault', e.target.value)} className="input text-sm">
+            <option value="">At Fault? — Select</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+      ))}
+      <button type="button" onClick={add} className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 border border-dashed border-indigo-300 rounded-lg px-3 py-2 w-full justify-center">
+        <Plus className="w-3.5 h-3.5" /> Add Claim
+      </button>
+    </div>
+  );
+}
+
+function DrawerTicketsSection({ tickets, onChange }) {
+  const add    = () => onChange([...tickets, { ticketDate: '', ticketType: '' }]);
+  const remove = (i) => onChange(tickets.filter((_, idx) => idx !== i));
+  const update = (i, f, v) => { const u = [...tickets]; u[i] = { ...u[i], [f]: v }; onChange(u); };
+  return (
+    <div className="space-y-2 pl-2 border-l-2 border-amber-200">
+      {tickets.map((t, i) => (
+        <div key={i} className="bg-amber-50 rounded-xl p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-700">Ticket {i + 1}</span>
+            <button type="button" onClick={() => remove(i)} className="text-red-400 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+          </div>
+          <input type="date" value={t.ticketDate} onChange={(e) => update(i, 'ticketDate', e.target.value)} className="input text-sm" placeholder="Ticket Date" />
+          <input type="text" value={t.ticketType} onChange={(e) => update(i, 'ticketType', e.target.value)} className="input text-sm" placeholder="Reason / Type" />
+        </div>
+      ))}
+      <button type="button" onClick={add} className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 hover:text-amber-800 border border-dashed border-amber-300 rounded-lg px-3 py-2 w-full justify-center">
+        <Plus className="w-3.5 h-3.5" /> Add Ticket / Conviction
+      </button>
     </div>
   );
 }
