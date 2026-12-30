@@ -31,6 +31,7 @@ export const getNotifications = asyncHandler(async (req, res) => {
     overdueTasks,
     expiringPolicies,
     pendingIssuance,
+    assignedTasks,
   ] = await Promise.all([
     Lead.find({ ...leadFilter, createdAt: { $gte: last48h } })
       .sort({ createdAt: -1 }).limit(10)
@@ -66,6 +67,12 @@ export const getNotifications = asyncHandler(async (req, res) => {
       .sort({ createdAt: -1 }).limit(10)
       .populate('clientId', 'firstName lastName')
       .select('policyId policyNumber insuranceCategory createdAt clientId'),
+
+    // Tasks assigned to this user in last 48h (by someone else)
+    Task.find({ assignedTo: uid, createdAt: { $gte: last48h } })
+      .sort({ createdAt: -1 }).limit(10)
+      .populate('createdBy', 'firstName lastName')
+      .select('title priority dueDate taskType createdAt createdBy'),
   ]);
 
   // ── Build notification items ──────────────────────────────────
@@ -183,6 +190,24 @@ export const getNotifications = asyncHandler(async (req, res) => {
       link:      `/policies`,
       entityId:  p._id,
       read:      false,
+    });
+  });
+
+  // ── Task assigned notifications ──────────────────────────────
+  assignedTasks.forEach((t) => {
+    const by = t.createdBy ? `${t.createdBy.firstName} ${t.createdBy.lastName}` : 'Someone';
+    notifications.push({
+      id:       `task_assigned_${t._id}`,
+      type:     'task_assigned',
+      category: 'task',
+      urgent:   t.priority === 'Urgent' || t.priority === 'High',
+      title:    'Task Assigned to You',
+      message:  t.title,
+      sub:      `${t.taskType || 'Task'} · Assigned by ${by}`,
+      time:     t.createdAt,
+      link:     `/tasks`,
+      entityId: t._id,
+      read:     false,
     });
   });
 

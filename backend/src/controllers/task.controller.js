@@ -1,5 +1,6 @@
 import { body } from 'express-validator';
 import Task from '../models/Task.js';
+import User from '../models/User.js';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../models/Task.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { badRequest, notFoundErr, forbidden } from '../utils/errors.js';
@@ -91,21 +92,33 @@ export const updateTask = asyncHandler(async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) throw notFoundErr('Task not found');
 
-  // Ownership check: producers can only update tasks assigned to them or created by them
-  if (req.user.role === 'producer') {
-    const assignedId = task.assignedTo?._id?.toString() ?? task.assignedTo?.toString();
-    const createdId  = task.createdBy?._id?.toString()  ?? task.createdBy?.toString();
-    if (assignedId !== req.user._id.toString() && createdId !== req.user._id.toString()) {
-      throw forbidden('You can only update tasks assigned to or created by you.');
-    }
+  const userId      = req.user._id.toString();
+  const createdById = task.createdBy?._id?.toString() ?? task.createdBy?.toString();
+  const assignedId  = task.assignedTo?._id?.toString() ?? task.assignedTo?.toString();
+  const isCreator   = createdById === userId;
+  const isAssignee  = assignedId  === userId;
+  const isAdminOrManager = req.user.role === 'admin' || req.user.role === 'manager';
+
+  if (!isAdminOrManager && !isCreator && !isAssignee) {
+    throw forbidden('You do not have access to this task.');
   }
 
-  // dueDate handled separately (needs Date conversion) — remove from generic loop
+  // Assignee (non-creator) can ONLY mark complete — nothing else
+  if (!isAdminOrManager && !isCreator && isAssignee) {
+    if (req.body.status !== 'Completed') {
+      throw forbidden('You can only mark this task as completed.');
+    }
+    task.status      = 'Completed';
+    task.completedAt = new Date();
+    await task.save();
+    return res.json({ task, message: 'Task marked as completed' });
+  }
+
+  // Creator / admin / manager — full edit
   const updatable = ['title', 'description', 'assignedTo', 'priority', 'status', 'taskType', 'notes'];
   for (const f of updatable) {
     if (req.body[f] !== undefined) task[f] = req.body[f];
   }
-
   if (req.body.dueDate !== undefined) {
     task.dueDate = req.body.dueDate ? new Date(req.body.dueDate) : null;
   }
@@ -136,4 +149,13 @@ export const getTaskStats = asyncHandler(async (req, res) => {
     Task.countDocuments({ ...filter, dueDate: { $lt: new Date() }, status: { $ne: 'Completed' } }),
   ]);
   res.json({ pending, inProgress, completed, overdue });
+});
+
+// GET /tasks/users — all active users for task assignment dropdown
+export const getTaskUsers = asyncHandler(async (req, res) => {
+  const users = await User.find({ isActive: true })
+    .select('firstName lastName role email')
+    .sort({ role: 1, firstName: 1 })
+    .lean();
+  res.json({ users });
 });

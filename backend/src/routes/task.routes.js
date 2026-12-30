@@ -9,12 +9,14 @@ import {
   updateTask,
   deleteTask,
   getTaskStats,
+  getTaskUsers,
 } from '../controllers/task.controller.js';
 
 const router = Router();
 
 router.use(protect);
 
+router.get('/users', getTaskUsers);   // must be before /:id
 router.get('/', listTasks);
 router.get('/stats', getTaskStats);
 router.get('/:id', getTask);
