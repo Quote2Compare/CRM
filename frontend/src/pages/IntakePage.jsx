@@ -212,6 +212,8 @@ export default function IntakePage() {
   const [fieldErrors, setFieldErrors]     = useState({});
   const [claims, setClaims]       = useState([]);   // dynamic claims array
   const [tickets, setTickets]     = useState([]);   // dynamic tickets array
+  const [d2Claims, setD2Claims]   = useState([]);   // driver 2 claims
+  const [d2Tickets, setD2Tickets] = useState([]);   // driver 2 tickets
   const [clientDetails, setClientDetails] = useState({
     phone: '', email: '', street: '', city: '', province: '', postalCode: '',
   });
@@ -296,8 +298,10 @@ export default function IntakePage() {
     // Build final questionnaire with dynamic claims + tickets
     const finalQ = {
       ...questionnaire,
-      claimsList:  claims.length  > 0 ? JSON.stringify(claims)  : undefined,
-      ticketsList: tickets.length > 0 ? JSON.stringify(tickets) : undefined,
+      claimsList:    claims.length    > 0 ? JSON.stringify(claims)    : undefined,
+      ticketsList:   tickets.length   > 0 ? JSON.stringify(tickets)   : undefined,
+      d2ClaimsList:  d2Claims.length  > 0 ? JSON.stringify(d2Claims)  : undefined,
+      d2TicketsList: d2Tickets.length > 0 ? JSON.stringify(d2Tickets) : undefined,
     };
 
     setSubmitting(true);
@@ -474,64 +478,77 @@ export default function IntakePage() {
 
               {/* Questions grouped by section */}
               <div className="px-6 py-4 space-y-6 max-h-[62vh] overflow-y-auto">
-                {Object.entries(grouped).map(([section, qs]) => (
-                  <div key={section}>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
-                      {section}
-                    </h4>
-                    <div className="space-y-4">
-                      {qs.map((q) => {
-                        // showIf — hide field if condition not met
-                        if (q.showIf) {
-                          const condVal = questionnaire[q.showIf.key];
-                          if (condVal !== q.showIf.value) return null;
-                        }
-                        // dailyKm — only show if usage = Commute
-                        if (q.key === 'dailyKm' && questionnaire.usage !== 'Commute') return null;
+                {Object.entries(grouped).map(([section, qs]) => {
+                  // Hide entire Driver 2 section if otherDriver !== 'Yes'
+                  if (section === 'Driver 2' && questionnaire.otherDriver !== 'Yes') return null;
 
-                        // Claims dynamic section
-                        if (q.key === 'claims') return (
-                          <div key={q.key} className="space-y-3">
-                            <QuestionField
-                              q={q}
-                              value={questionnaire[q.key] || ''}
-                              onChange={(v) => setQ(q.key, v)}
-                              error={fieldErrors[q.key]}
-                            />
-                            {questionnaire.claims === 'Yes' && (
-                              <ClaimsSection claims={claims} onChange={setClaims} />
-                            )}
-                          </div>
-                        );
+                  // Filter questions within section by showIf
+                  const visibleQs = qs.filter((q) => {
+                    if (!q.showIf) return true;
+                    return questionnaire[q.showIf.key] === q.showIf.value;
+                  });
+                  if (visibleQs.length === 0) return null;
 
-                        // Tickets dynamic section
-                        if (q.key === 'tickets') return (
-                          <div key={q.key} className="space-y-3">
-                            <QuestionField
-                              q={q}
-                              value={questionnaire[q.key] || ''}
-                              onChange={(v) => setQ(q.key, v)}
-                              error={fieldErrors[q.key]}
-                            />
-                            {questionnaire.tickets === 'Yes' && (
-                              <TicketsSection tickets={tickets} onChange={setTickets} />
-                            )}
-                          </div>
-                        );
+                  return (
+                    <div key={section}>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
+                        {section}
+                      </h4>
+                      <div className="space-y-4">
+                        {visibleQs.map((q) => {
+                          // dailyKm — only show if usage = Commute (Driver 1)
+                          if (q.key === 'dailyKm' && questionnaire.usage !== 'Commute') return null;
+                          // d2DailyKm — only show if d2Usage = Commute
+                          if (q.key === 'd2DailyKm' && questionnaire.d2Usage !== 'Commute') return null;
 
-                        return (
-                          <QuestionField
-                            key={q.key}
-                            q={q}
-                            value={questionnaire[q.key] || ''}
-                            onChange={(v) => setQ(q.key, v)}
-                            error={fieldErrors[q.key]}
-                          />
-                        );
-                      })}
+                          // Claims dynamic section
+                          if (q.key === 'claims') return (
+                            <div key={q.key} className="space-y-3">
+                              <QuestionField q={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} error={fieldErrors[q.key]} />
+                              {questionnaire.claims === 'Yes' && (
+                                <ClaimsSection claims={claims} onChange={setClaims} />
+                              )}
+                            </div>
+                          );
+
+                          // Driver 2 claims
+                          if (q.key === 'd2Claims') return (
+                            <div key={q.key} className="space-y-3">
+                              <QuestionField q={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} error={fieldErrors[q.key]} />
+                              {questionnaire.d2Claims === 'Yes' && (
+                                <ClaimsSection claims={d2Claims} onChange={setD2Claims} />
+                              )}
+                            </div>
+                          );
+
+                          // Tickets dynamic section
+                          if (q.key === 'tickets') return (
+                            <div key={q.key} className="space-y-3">
+                              <QuestionField q={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} error={fieldErrors[q.key]} />
+                              {questionnaire.tickets === 'Yes' && (
+                                <TicketsSection tickets={tickets} onChange={setTickets} />
+                              )}
+                            </div>
+                          );
+
+                          // Driver 2 tickets
+                          if (q.key === 'd2Tickets') return (
+                            <div key={q.key} className="space-y-3">
+                              <QuestionField q={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} error={fieldErrors[q.key]} />
+                              {questionnaire.d2Tickets === 'Yes' && (
+                                <TicketsSection tickets={d2Tickets} onChange={setD2Tickets} />
+                              )}
+                            </div>
+                          );
+
+                          return (
+                            <QuestionField key={q.key} q={q} value={questionnaire[q.key] || ''} onChange={(v) => setQ(q.key, v)} error={fieldErrors[q.key]} />
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Error summary */}
