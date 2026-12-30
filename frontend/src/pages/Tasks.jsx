@@ -77,7 +77,7 @@ function StatCard({ icon: Icon, label, value, color, sub }) {
 }
 
 /* ── Task Card ───────────────────────────────────────────── */
-function TaskCard({ task, currentUser, onComplete, onEdit, onDelete }) {
+function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }) {
   const p    = PRIORITY_CFG[task.priority] || PRIORITY_CFG.Medium;
   const s    = STATUS_CFG[task.status] || STATUS_CFG.Pending;
   const due  = formatDue(task.dueDate);
@@ -119,6 +119,16 @@ function TaskCard({ task, currentUser, onComplete, onEdit, onDelete }) {
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
               >
                 <Check className="w-4 h-4" />
+              </button>
+            )}
+            {/* Re-open to Pending — only for completed tasks, creator/admin/manager */}
+            {task.status === 'Completed' && canEdit && (
+              <button
+                onClick={() => onPending(task)}
+                title="Move to Pending"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+              >
+                <Circle className="w-4 h-4" />
               </button>
             )}
             {canEdit && (
@@ -201,7 +211,13 @@ function TaskCard({ task, currentUser, onComplete, onEdit, onDelete }) {
         <div className="mt-2 text-[11px] text-slate-400">
           Created by {task.createdBy ? `${task.createdBy.firstName} ${task.createdBy.lastName}` : '—'}
           {task.completedAt && <span className="ml-2">· Completed {new Date(task.completedAt).toLocaleDateString()}</span>}
+          {task.proposedDate && <span className="ml-2">· Proposed: {new Date(task.proposedDate).toLocaleDateString()}</span>}
         </div>
+        {task.remarks && (
+          <div className="mt-2 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+            <span className="font-medium text-slate-500">Remarks: </span>{task.remarks}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -235,6 +251,12 @@ export default function Tasks() {
   /* Delete confirm */
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting]         = useState(false);
+
+  /* Status change modal */
+  const [statusModal, setStatusModal]   = useState(null); // { task, newStatus }
+  const [remarks, setRemarks]           = useState('');
+  const [proposedDate, setProposedDate] = useState('');
+  const [statusSaving, setStatusSaving] = useState(false);
 
   /* ── Fetch ────────────────────────────────────────────── */
   const fetchTasks = useCallback(async () => {
@@ -314,13 +336,34 @@ export default function Tasks() {
 
   /* ── Complete ─────────────────────────────────────────── */
   const handleComplete = async (task) => {
+    setRemarks('');
+    setProposedDate('');
+    setStatusModal({ task, newStatus: 'Completed' });
+  };
+
+  /* ── Pending (re-open) ───────────────────────────────── */
+  const handlePending = async (task) => {
+    setRemarks('');
+    setProposedDate('');
+    setStatusModal({ task, newStatus: 'Pending' });
+  };
+
+  /* ── Confirm status change with remarks ──────────────── */
+  const handleStatusChange = async () => {
+    if (!statusModal) return;
+    setStatusSaving(true);
     try {
-      await api.put(`/tasks/${task._id}`, { status: 'Completed' });
-      toast.success('Task completed');
+      await api.put(`/tasks/${statusModal.task._id}`, {
+        status:       statusModal.newStatus,
+        remarks:      remarks || undefined,
+        proposedDate: proposedDate || undefined,
+      });
+      toast.success(statusModal.newStatus === 'Completed' ? 'Task completed' : 'Task moved to pending');
+      setStatusModal(null);
       fetchTasks(); fetchStats();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to complete task');
-    }
+      toast.error(err.response?.data?.message || 'Failed to update task');
+    } finally { setStatusSaving(false); }
   };
 
   /* ── Delete ───────────────────────────────────────────── */
@@ -429,6 +472,7 @@ export default function Tasks() {
                 task={t}
                 currentUser={user}
                 onComplete={handleComplete}
+                onPending={handlePending}
                 onEdit={openEdit}
                 onDelete={(t) => setDeleteTarget(t)}
               />
@@ -559,6 +603,60 @@ export default function Tasks() {
             className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">
             {deleting ? 'Deleting…' : 'Delete Task'}
           </button>
+        </div>
+      </Modal>
+
+      {/* ── Status Change Modal (Complete / Pending) ── */}
+      <Modal
+        open={!!statusModal}
+        onClose={() => setStatusModal(null)}
+        title={statusModal?.newStatus === 'Completed' ? 'Mark as Completed' : 'Move to Pending'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Task: <strong>{statusModal?.task?.title}</strong>
+          </p>
+
+          <div>
+            <label className="label">Remarks</label>
+            <textarea
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              rows={3}
+              className="input resize-none"
+              placeholder={statusModal?.newStatus === 'Completed'
+                ? 'Add completion notes or summary…'
+                : 'Reason for moving back to pending…'}
+            />
+          </div>
+
+          {/* Proposed Date — only for Pending */}
+          {statusModal?.newStatus === 'Pending' && (
+            <div>
+              <label className="label">Proposed Date</label>
+              <input
+                type="date"
+                value={proposedDate}
+                onChange={(e) => setProposedDate(e.target.value)}
+                className="input"
+              />
+              <p className="text-xs text-slate-400 mt-1">When do you plan to complete this task?</p>
+            </div>
+          )}
+
+          <div className="flex gap-3 justify-end pt-1">
+            <button onClick={() => setStatusModal(null)} className="btn-secondary">Cancel</button>
+            <button
+              onClick={handleStatusChange}
+              disabled={statusSaving}
+              className={`${statusModal?.newStatus === 'Completed'
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-amber-500 hover:bg-amber-600'
+              } text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60`}
+            >
+              {statusSaving ? 'Saving…' : statusModal?.newStatus === 'Completed' ? 'Mark Complete' : 'Move to Pending'}
+            </button>
+          </div>
         </div>
       </Modal>
 

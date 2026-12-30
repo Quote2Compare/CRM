@@ -22,6 +22,8 @@ const taskSchema = new Schema(
     taskType: { type: String, default: 'Follow-up', trim: true },
     notes: { type: String, default: '' },
     completedAt: { type: Date, default: null },
+    remarks:      { type: String, default: '' },
+    proposedDate: { type: Date, default: null },
   },
   { timestamps: true }
 );
