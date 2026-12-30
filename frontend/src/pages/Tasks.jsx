@@ -121,8 +121,8 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
                 <Check className="w-4 h-4" />
               </button>
             )}
-            {/* Re-open to Pending — only for completed tasks, creator/admin/manager */}
-            {task.status === 'Completed' && canEdit && (
+            {/* Pending button — show on any non-pending task (creator/admin/manager or assignee) */}
+            {task.status !== 'Pending' && (canEdit || canComplete) && (
               <button
                 onClick={() => onPending(task)}
                 title="Move to Pending"
