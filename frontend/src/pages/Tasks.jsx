@@ -83,10 +83,23 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
   const due  = formatDue(task.dueDate);
   const over = isOverdue(task);
 
-  const isCreator  = task.createdBy?._id === currentUser._id || task.createdBy?._id?.toString() === currentUser._id;
-  const isAssignee = task.assignedTo?._id === currentUser._id || task.assignedTo?._id?.toString() === currentUser._id;
-  const canEdit    = isCreator || currentUser.role === 'admin' || currentUser.role === 'manager';
-  const canComplete = (isAssignee || canEdit) && task.status !== 'Completed' && task.status !== 'Cancelled';
+  const isCreator      = task.createdBy?._id?.toString() === currentUser._id?.toString() ||
+                         task.createdBy?._id === currentUser._id;
+  const isAssignee     = task.assignedTo?._id?.toString() === currentUser._id?.toString() ||
+                         task.assignedTo?._id === currentUser._id;
+  const isAdminOrMgr   = currentUser.role === 'admin' || currentUser.role === 'manager';
+  const canEdit        = isCreator || isAdminOrMgr;
+
+  // Complete button: assignee (only while NOT completed), admin/manager
+  const showComplete   = task.status !== 'Completed' && task.status !== 'Cancelled' &&
+                         (isAssignee || isAdminOrMgr);
+
+  // Pending button:
+  //   - Creator: ALWAYS (to track / reopen) — when task is not already Pending
+  //   - Admin/Manager: always when not Pending
+  //   - Assignee: ONLY when task is NOT Completed (can't reopen after completing)
+  const showPending    = task.status !== 'Pending' && task.status !== 'Cancelled' &&
+                         (isCreator || isAdminOrMgr || (isAssignee && task.status !== 'Completed'));
 
   return (
     <div className={`bg-white rounded-2xl border ${over ? 'border-red-200' : 'border-slate-200'} overflow-hidden transition-shadow hover:shadow-md`}>
@@ -112,23 +125,17 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
           </div>
           {/* Action buttons */}
           <div className="flex items-center gap-1 shrink-0">
-            {/* Complete button — creator only sees this, assignee/admin/manager see both */}
-            {task.status !== 'Completed' && (canEdit || isAssignee) && (
-              <button
-                onClick={() => onComplete(task)}
-                title="Mark Complete"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-              >
+            {/* ✓ Complete — assignee (only before completing) + admin/manager */}
+            {showComplete && (
+              <button onClick={() => onComplete(task)} title="Mark Complete"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors">
                 <Check className="w-4 h-4" />
               </button>
             )}
-            {/* Pending button — assignee + admin/manager always see it; creator does NOT */}
-            {task.status !== 'Pending' && (isAssignee || isAdminOrManager) && (
-              <button
-                onClick={() => onPending(task)}
-                title="Move to Pending"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-              >
+            {/* ○ Pending — creator always + admin/manager + assignee only before completing */}
+            {showPending && (
+              <button onClick={() => onPending(task)} title="Move to Pending"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors">
                 <Circle className="w-4 h-4" />
               </button>
             )}
@@ -352,15 +359,31 @@ export default function Tasks() {
   /* ── Confirm status change with remarks ──────────────── */
   const handleStatusChange = async () => {
     if (!statusModal) return;
+
+    // Validate — remark mandatory for both
+    if (!remarks.trim()) {
+      setStatusSaving(true); // trigger error display
+      setTimeout(() => setStatusSaving(false), 100);
+      return;
+    }
+    // Proposed date mandatory for Pending
+    if (statusModal.newStatus === 'Pending' && !proposedDate) {
+      setStatusSaving(true);
+      setTimeout(() => setStatusSaving(false), 100);
+      return;
+    }
+
     setStatusSaving(true);
     try {
       await api.put(`/tasks/${statusModal.task._id}`, {
         status:       statusModal.newStatus,
-        remarks:      remarks || undefined,
+        remarks:      remarks,
         proposedDate: proposedDate || undefined,
       });
       toast.success(statusModal.newStatus === 'Completed' ? 'Task completed' : 'Task moved to pending');
       setStatusModal(null);
+      setRemarks('');
+      setProposedDate('');
       fetchTasks(); fetchStats();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update task');
@@ -611,42 +634,52 @@ export default function Tasks() {
       <Modal
         open={!!statusModal}
         onClose={() => setStatusModal(null)}
-        title={statusModal?.newStatus === 'Completed' ? 'Mark as Completed' : 'Move to Pending'}
+        title={statusModal?.newStatus === 'Completed' ? '✓ Mark as Completed' : '○ Move to Pending'}
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
             Task: <strong>{statusModal?.task?.title}</strong>
           </p>
 
+          {/* Remark — mandatory for both */}
           <div>
-            <label className="label">Remarks</label>
+            <label className="label">
+              {statusModal?.newStatus === 'Completed' ? 'Completion Remarks *' : 'Reason / Remarks *'}
+            </label>
             <textarea
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               rows={3}
-              className="input resize-none"
+              className={`input resize-none ${!remarks.trim() && statusSaving ? 'border-red-400' : ''}`}
               placeholder={statusModal?.newStatus === 'Completed'
-                ? 'Add completion notes or summary…'
-                : 'Reason for moving back to pending…'}
+                ? 'Describe what was done…'
+                : 'Why is this being moved to pending?'}
             />
+            {!remarks.trim() && statusSaving && (
+              <p className="text-xs text-red-600 mt-1">Remark is required.</p>
+            )}
           </div>
 
-          {/* Proposed Date — only for Pending */}
+          {/* Proposed Date — required for Pending */}
           {statusModal?.newStatus === 'Pending' && (
             <div>
-              <label className="label">Proposed Date</label>
+              <label className="label">Proposed Completion Date *</label>
               <input
                 type="date"
                 value={proposedDate}
+                min={new Date().toISOString().split('T')[0]}
                 onChange={(e) => setProposedDate(e.target.value)}
-                className="input"
+                className={`input ${!proposedDate && statusSaving ? 'border-red-400' : ''}`}
               />
+              {!proposedDate && statusSaving && (
+                <p className="text-xs text-red-600 mt-1">Proposed date is required.</p>
+              )}
               <p className="text-xs text-slate-400 mt-1">When do you plan to complete this task?</p>
             </div>
           )}
 
           <div className="flex gap-3 justify-end pt-1">
-            <button onClick={() => setStatusModal(null)} className="btn-secondary">Cancel</button>
+            <button onClick={() => { setStatusModal(null); setRemarks(''); setProposedDate(''); }} className="btn-secondary">Cancel</button>
             <button
               onClick={handleStatusChange}
               disabled={statusSaving}
