@@ -83,23 +83,22 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
   const due  = formatDue(task.dueDate);
   const over = isOverdue(task);
 
-  const isCreator      = task.createdBy?._id?.toString() === currentUser._id?.toString() ||
-                         task.createdBy?._id === currentUser._id;
-  const isAssignee     = task.assignedTo?._id?.toString() === currentUser._id?.toString() ||
-                         task.assignedTo?._id === currentUser._id;
+  const uid            = currentUser._id?.toString() || currentUser._id;
+  const isCreator      = task.createdBy?._id?.toString() === uid || task.createdBy?.toString() === uid;
+  const isAssignee     = task.assignedTo?._id?.toString() === uid || task.assignedTo?.toString() === uid;
   const isAdminOrMgr   = currentUser.role === 'admin' || currentUser.role === 'manager';
   const canEdit        = isCreator || isAdminOrMgr;
 
-  // Complete button: assignee (only while NOT completed), admin/manager
-  const showComplete   = task.status !== 'Completed' && task.status !== 'Cancelled' &&
-                         (isAssignee || isAdminOrMgr);
+  // Complete ✓ — assignee + admin/manager, only when NOT completed/cancelled
+  const showComplete = !['Completed','Cancelled'].includes(task.status) && (isAssignee || isAdminOrMgr);
 
-  // Pending button:
-  //   - Creator: when task is not Pending (to reopen)
-  //   - Admin/Manager: when task is not Pending
-  //   - Assignee: ALWAYS when task is NOT Completed (can propose new date even if already Pending)
-  const showPending    = task.status !== 'Cancelled' && task.status !== 'Completed' &&
-                         (isCreator || isAdminOrMgr || isAssignee);
+  // Pending ○ — creator ALWAYS (track), assignee when NOT completed, admin/manager always
+  // NOT cancelled in both cases
+  const showPending  = task.status !== 'Cancelled' && (
+    isCreator ||
+    isAdminOrMgr ||
+    (isAssignee && task.status !== 'Completed')
+  );
 
   return (
     <div className={`bg-white rounded-2xl border ${over ? 'border-red-200' : 'border-slate-200'} overflow-hidden transition-shadow hover:shadow-md`}>
