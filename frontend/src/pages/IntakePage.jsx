@@ -1,15 +1,34 @@
 /**
  * IntakePage — Public client self-service questionnaire
  * URL: /intake/:token
- * No login required — accessed via unique link sent by producer
  */
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, ChevronRight, ChevronLeft, Send, Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ChevronRight, ChevronLeft, Send, Loader2, Plus, Trash2 } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 const intakeApi = axios.create({ baseURL: `${API_URL}/api/v1`, headers: { 'Content-Type': 'application/json' } });
+
+/* ── Validators ──────────────────────────────────────────── */
+function validateVIN(vin) {
+  if (!vin) return 'VIN Number is required.';
+  if (vin.length < 17) return `VIN must be exactly 17 characters (you entered ${vin.length}).`;
+  if (vin.length > 17) return 'VIN must be exactly 17 characters.';
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/i.test(vin)) return 'Invalid VIN format. Use only letters (no I, O, Q) and numbers.';
+  return null;
+}
+
+function validateCanadianLicense(lic) {
+  if (!lic) return null; // optional for driver 2
+  // Ontario: letter + 14 digits (A1234-56789-01234) or just 15 chars; other provinces vary
+  // General rule: 1 letter + 14 alphanumeric chars = 15 total (most provinces)
+  const clean = lic.replace(/[-\s]/g, '');
+  if (clean.length < 7 || clean.length > 15) {
+    return `License number should be 7–15 characters (you entered ${clean.length}).`;
+  }
+  return null;
+}
 
 /* ── Read-only display field ─────────────────────────────── */
 function ReadOnlyField({ label, value }) {
@@ -24,54 +43,185 @@ function ReadOnlyField({ label, value }) {
 }
 
 /* ── Question field renderer ─────────────────────────────── */
-function QuestionField({ q, value, onChange }) {
-  const base = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all';
+function QuestionField({ q, value, onChange, error }) {
+  const base = `w-full rounded-xl border px-4 py-3 text-sm text-gray-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all bg-white ${error ? 'border-red-400 bg-red-50' : 'border-gray-200'}`;
+
+  const handleVIN = (v) => {
+    // Block input beyond 17 chars
+    if (v.length <= 17) onChange(v.toUpperCase());
+  };
 
   if (q.type === 'select') return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1.5">{q.label}</label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={base} style={{ appearance:'none' }}>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={base} style={{ appearance: 'none' }}>
         <option value="">— Select —</option>
         {q.options.map((o) => <option key={o}>{o}</option>)}
       </select>
+      {error && <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{error}</p>}
     </div>
   );
+
   if (q.type === 'textarea') return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1.5">{q.label}</label>
       <textarea value={value} onChange={(e) => onChange(e.target.value)} className={`${base} resize-none`} rows={3} />
+      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
     </div>
   );
+
+  if (q.validate === 'vin') return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">{q.label}</label>
+      <div className="relative">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => handleVIN(e.target.value)}
+          maxLength={17}
+          placeholder="e.g. 1HGCM82633A123456"
+          className={base}
+        />
+        <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono ${(value?.length || 0) === 17 ? 'text-emerald-600' : 'text-gray-400'}`}>
+          {value?.length || 0}/17
+        </span>
+      </div>
+      {error && <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{error}</p>}
+    </div>
+  );
+
+  if (q.validate === 'canadianLicense') return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">{q.label}</label>
+      <input type="text" value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} placeholder="e.g. A12345-67890-12345" className={base} />
+      {error && <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{error}</p>}
+    </div>
+  );
+
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1.5">{q.label}</label>
       <input type={q.type} value={value} onChange={(e) => onChange(e.target.value)} className={base} />
+      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
     </div>
   );
 }
 
+/* ── Claims dynamic list ─────────────────────────────────── */
+function ClaimsSection({ claims, onChange }) {
+  const addClaim = () => onChange([...claims, { claimDate: '', claimType: '', atFault: '' }]);
+  const removeClaim = (i) => onChange(claims.filter((_, idx) => idx !== i));
+  const updateClaim = (i, field, val) => {
+    const updated = [...claims];
+    updated[i] = { ...updated[i], [field]: val };
+    onChange(updated);
+  };
+
+  const base = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all';
+
+  return (
+    <div className="space-y-3">
+      {claims.map((c, i) => (
+        <div key={i} className="border border-indigo-100 rounded-xl p-4 bg-indigo-50/40 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-indigo-700 uppercase tracking-wide">Claim {i + 1}</span>
+            <button type="button" onClick={() => removeClaim(i)} className="text-red-400 hover:text-red-600 transition-colors">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Claim Date</label>
+              <input type="date" value={c.claimDate} onChange={(e) => updateClaim(i, 'claimDate', e.target.value)} className={base} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Reason / Type of Claim</label>
+              <input type="text" value={c.claimType} onChange={(e) => updateClaim(i, 'claimType', e.target.value)} placeholder="e.g. Collision, Theft, Water damage" className={base} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">At Fault?</label>
+              <select value={c.atFault} onChange={(e) => updateClaim(i, 'atFault', e.target.value)} className={base} style={{ appearance: 'none' }}>
+                <option value="">— Select —</option>
+                <option>Yes</option>
+                <option>No</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      ))}
+      <button type="button" onClick={addClaim}
+        className="flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-4 py-3 w-full justify-center transition-colors">
+        <Plus className="w-4 h-4" /> Add Claim
+      </button>
+    </div>
+  );
+}
+
+/* ── Tickets dynamic list ────────────────────────────────── */
+function TicketsSection({ tickets, onChange }) {
+  const addTicket = () => onChange([...tickets, { ticketDate: '', ticketType: '' }]);
+  const removeTicket = (i) => onChange(tickets.filter((_, idx) => idx !== i));
+  const updateTicket = (i, field, val) => {
+    const updated = [...tickets];
+    updated[i] = { ...updated[i], [field]: val };
+    onChange(updated);
+  };
+
+  const base = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all';
+
+  return (
+    <div className="space-y-3">
+      {tickets.map((t, i) => (
+        <div key={i} className="border border-amber-100 rounded-xl p-4 bg-amber-50/40 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">Ticket / Conviction {i + 1}</span>
+            <button type="button" onClick={() => removeTicket(i)} className="text-red-400 hover:text-red-600 transition-colors">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Date</label>
+              <input type="date" value={t.ticketDate} onChange={(e) => updateTicket(i, 'ticketDate', e.target.value)} className={base} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Reason / Type</label>
+              <input type="text" value={t.ticketType} onChange={(e) => updateTicket(i, 'ticketType', e.target.value)} placeholder="e.g. Speeding, Red light" className={base} />
+            </div>
+          </div>
+        </div>
+      ))}
+      <button type="button" onClick={addTicket}
+        className="flex items-center gap-2 text-sm font-semibold text-amber-600 hover:text-amber-800 border-2 border-dashed border-amber-200 hover:border-amber-400 rounded-xl px-4 py-3 w-full justify-center transition-colors">
+        <Plus className="w-4 h-4" /> Add Ticket / Conviction
+      </button>
+    </div>
+  );
+}
+
+/* ── Main Page ───────────────────────────────────────────── */
 export default function IntakePage() {
   const { token } = useParams();
 
-  const [status, setStatus]       = useState('loading'); // loading | valid | invalid | submitted
+  const [status, setStatus]       = useState('loading');
   const [errorMsg, setErrorMsg]   = useState('');
   const [tokenData, setTokenData] = useState(null);
-
-  // Step: 0 = client details, 1 = questionnaire
   const [step, setStep]           = useState(0);
   const [subType, setSubType]     = useState('');
   const [questionnaire, setQuestionnaire] = useState({});
+  const [fieldErrors, setFieldErrors]     = useState({});
+  const [claims, setClaims]       = useState([]);   // dynamic claims array
+  const [tickets, setTickets]     = useState([]);   // dynamic tickets array
   const [clientDetails, setClientDetails] = useState({
     phone: '', email: '', street: '', city: '', province: '', postalCode: '',
   });
   const [submitting, setSubmitting] = useState(false);
 
-  /* ── Verify token on load ─────────────────────────────── */
+  /* ── Token verify ────────────────────────────────────── */
   useEffect(() => {
     intakeApi.get(`/intake/${token}`)
       .then((r) => {
         setTokenData(r.data);
-        // Pre-fill ALL client details from lead
         const l = r.data.lead;
         setClientDetails({
           phone:      l.phone      || '',
@@ -81,7 +231,6 @@ export default function IntakePage() {
           province:   l.province   || '',
           postalCode: l.postalCode || '',
         });
-        // Pre-select subType if already set on the lead
         if (l.subType) setSubType(l.subType);
         setStatus('valid');
       })
@@ -91,16 +240,71 @@ export default function IntakePage() {
       });
   }, [token]);
 
-  const setQ = (key, val) => setQuestionnaire((prev) => ({ ...prev, [key]: val }));
+  const setQ = (key, val) => {
+    setQuestionnaire((prev) => ({ ...prev, [key]: val }));
+    // Clear error on change
+    if (fieldErrors[key]) setFieldErrors((prev) => { const n = { ...prev }; delete n[key]; return n; });
+  };
 
-  /* ── Submit ───────────────────────────────────────────── */
+  /* ── Validate before submit ──────────────────────────── */
+  const validate = () => {
+    const errors = {};
+    const qs = tokenData?.policyType?.questions || [];
+
+    // Only validate Personal Auto
+    const isPersonalAuto = subType === 'Personal Auto' || tokenData?.lead?.insuranceType === 'Auto Insurance';
+
+    qs.forEach((q) => {
+      // Check showIf — skip if condition not met
+      if (q.showIf) {
+        const condVal = questionnaire[q.showIf.key];
+        if (condVal !== q.showIf.value) return;
+      }
+      // Skip dailyKm if usage !== Commute
+      if (q.key === 'dailyKm' && questionnaire.usage !== 'Commute') return;
+
+      const val = questionnaire[q.key] || '';
+
+      if (q.required && !val) {
+        errors[q.key] = `${q.label.replace(' *', '').replace(/\(.*?\)/g, '').trim()} is required.`;
+      }
+      if (q.validate === 'vin' && val) {
+        const e = validateVIN(val);
+        if (e) errors[q.key] = e;
+      }
+      if (q.validate === 'canadianLicense' && val) {
+        const e = validateCanadianLicense(val);
+        if (e) errors[q.key] = e;
+      }
+    });
+
+    return errors;
+  };
+
+  /* ── Submit ──────────────────────────────────────────── */
   const handleSubmit = async () => {
-    setSubmitting(true);
     setErrorMsg('');
+
+    // Run validation
+    const errors = validate();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setErrorMsg('Please fix the errors below before submitting.');
+      return;
+    }
+
+    // Build final questionnaire with dynamic claims + tickets
+    const finalQ = {
+      ...questionnaire,
+      claimsList:  claims.length  > 0 ? JSON.stringify(claims)  : undefined,
+      ticketsList: tickets.length > 0 ? JSON.stringify(tickets) : undefined,
+    };
+
+    setSubmitting(true);
     try {
       await intakeApi.post(`/intake/${token}/submit`, {
         clientDetails,
-        questionnaire,
+        questionnaire: finalQ,
         subType,
       });
       setStatus('submitted');
@@ -110,14 +314,14 @@ export default function IntakePage() {
     } finally { setSubmitting(false); }
   };
 
-  /* ── Group questions by section ───────────────────────── */
+  /* ── Group questions by section ──────────────────────── */
   const grouped = {};
   (tokenData?.policyType?.questions || []).forEach((q) => {
     if (!grouped[q.section]) grouped[q.section] = [];
     grouped[q.section].push(q);
   });
 
-  /* ─────────────────────────────────────────────────────── */
+  /* ─── Loading / Invalid / Submitted screens ─────────── */
   if (status === 'loading') return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-950 to-indigo-800">
       <div className="text-center space-y-3">
@@ -155,15 +359,13 @@ export default function IntakePage() {
             at <strong>Oracle RMS London North</strong>.
           </p>
           <p className="text-gray-500 text-sm">Your producer will review your application and be in touch shortly.</p>
-          <div className="pt-2 pb-1">
-            <p className="text-xs text-gray-400">Oracle RMS London North · Private · Authorised use only</p>
-          </div>
+          <p className="text-xs text-gray-400 pt-2">Oracle RMS London North · Private · Authorised use only</p>
         </div>
       </div>
     </div>
   );
 
-  /* ── Main form ────────────────────────────────────────── */
+  /* ── Main form ───────────────────────────────────────── */
   const { lead, producer, policyType } = tokenData;
   const hasQuestions = policyType && policyType.questions?.length > 0;
   const totalSteps   = hasQuestions ? 2 : 1;
@@ -202,7 +404,7 @@ export default function IntakePage() {
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
 
-          {/* Step 0: Client Details */}
+          {/* ── Step 0: Client Details ── */}
           {step === 0 && (
             <div>
               <div className="px-6 py-5 border-b border-gray-100 bg-indigo-50">
@@ -210,31 +412,21 @@ export default function IntakePage() {
                 <p className="text-xs text-gray-500 mt-0.5">Your information as provided to your producer</p>
               </div>
               <div className="px-6 py-5 space-y-4">
-
-                {/* Row 1: Business Name + Insurance Type — always locked */}
                 <div className="grid grid-cols-2 gap-4">
-                  <ReadOnlyField label="Business / Insured's Name" value={lead.clientName}    />
-                  <ReadOnlyField label="Insurance Type"  value={lead.insuranceType} />
+                  <ReadOnlyField label="Business / Insured's Name" value={lead.clientName} />
+                  <ReadOnlyField label="Insurance Type"            value={lead.insuranceType} />
                 </div>
-
-                {/* Contact Person — if set */}
                 {lead.contactPerson && (
                   <ReadOnlyField label="Contact Person First Name" value={lead.contactPerson} />
                 )}
                 {lead.contactPersonLastName && (
                   <ReadOnlyField label="Contact Person Last Name" value={lead.contactPersonLastName} />
                 )}
-
-                {/* Row 2: Phone + Email — locked */}
                 <div className="grid grid-cols-2 gap-4">
                   <ReadOnlyField label="Phone" value={clientDetails.phone || '—'} />
                   <ReadOnlyField label="Email" value={clientDetails.email || '—'} />
                 </div>
-
-                {/* Street */}
                 <ReadOnlyField label="Street Address" value={clientDetails.street || '—'} />
-
-                {/* City / Province / Postal */}
                 <div className="grid grid-cols-3 gap-3">
                   <ReadOnlyField label="City"        value={clientDetails.city       || '—'} />
                   <ReadOnlyField label="Province"    value={clientDetails.province   || '—'} />
@@ -258,51 +450,91 @@ export default function IntakePage() {
             </div>
           )}
 
-          {/* Step 1: Questionnaire */}
+          {/* ── Step 1: Questionnaire ── */}
           {step === 1 && hasQuestions && (
             <div>
               <div className="px-6 py-5 border-b border-gray-100 bg-purple-50">
                 <h2 className="font-bold text-gray-900">{policyType.type} — Questionnaire</h2>
-                <p className="text-xs text-gray-500 mt-0.5">Please answer as accurately as possible</p>
+                <p className="text-xs text-gray-500 mt-0.5">Please answer as accurately as possible. Fields marked * are required.</p>
               </div>
 
-              {/* Subtype selector — read-only, pre-selected */}
+              {/* Subtype selector — read-only */}
               {policyType.subtypes?.length > 0 && (
                 <div className="px-6 pt-5">
                   <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Policy Subtype</label>
                   <div className="grid grid-cols-2 gap-2 mb-1">
                     {policyType.subtypes.map((s) => (
-                      <div key={s}
-                        className={`py-2.5 px-3 rounded-xl border-2 text-sm font-medium text-left select-none ${
-                          subType === s
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                            : 'border-gray-200 text-gray-400 bg-gray-50'
-                        }`}>
-                        {s}
-                      </div>
+                      <div key={s} className={`py-2.5 px-3 rounded-xl border-2 text-sm font-medium text-left select-none ${
+                        subType === s ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-400 bg-gray-50'
+                      }`}>{s}</div>
                     ))}
                   </div>
                 </div>
               )}
 
               {/* Questions grouped by section */}
-              <div className="px-6 py-4 space-y-6 max-h-[55vh] overflow-y-auto">
+              <div className="px-6 py-4 space-y-6 max-h-[62vh] overflow-y-auto">
                 {Object.entries(grouped).map(([section, qs]) => (
                   <div key={section}>
                     <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
                       {section}
                     </h4>
-                    <div className="space-y-3">
-                      {qs.map((q) => (
-                        <QuestionField key={q.key} q={q}
-                          value={questionnaire[q.key] || ''}
-                          onChange={(v) => setQ(q.key, v)} />
-                      ))}
+                    <div className="space-y-4">
+                      {qs.map((q) => {
+                        // showIf — hide field if condition not met
+                        if (q.showIf) {
+                          const condVal = questionnaire[q.showIf.key];
+                          if (condVal !== q.showIf.value) return null;
+                        }
+                        // dailyKm — only show if usage = Commute
+                        if (q.key === 'dailyKm' && questionnaire.usage !== 'Commute') return null;
+
+                        // Claims dynamic section
+                        if (q.key === 'claims') return (
+                          <div key={q.key} className="space-y-3">
+                            <QuestionField
+                              q={q}
+                              value={questionnaire[q.key] || ''}
+                              onChange={(v) => setQ(q.key, v)}
+                              error={fieldErrors[q.key]}
+                            />
+                            {questionnaire.claims === 'Yes' && (
+                              <ClaimsSection claims={claims} onChange={setClaims} />
+                            )}
+                          </div>
+                        );
+
+                        // Tickets dynamic section
+                        if (q.key === 'tickets') return (
+                          <div key={q.key} className="space-y-3">
+                            <QuestionField
+                              q={q}
+                              value={questionnaire[q.key] || ''}
+                              onChange={(v) => setQ(q.key, v)}
+                              error={fieldErrors[q.key]}
+                            />
+                            {questionnaire.tickets === 'Yes' && (
+                              <TicketsSection tickets={tickets} onChange={setTickets} />
+                            )}
+                          </div>
+                        );
+
+                        return (
+                          <QuestionField
+                            key={q.key}
+                            q={q}
+                            value={questionnaire[q.key] || ''}
+                            onChange={(v) => setQ(q.key, v)}
+                            error={fieldErrors[q.key]}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
               </div>
 
+              {/* Error summary */}
               {errorMsg && (
                 <div className="mx-6 mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />{errorMsg}
