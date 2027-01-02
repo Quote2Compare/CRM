@@ -365,8 +365,21 @@ export default function Renewals() {
   const [producers, setProducers]     = useState([]);
   const [producerFilter, setProducerFilter] = useState('');
 
-  // Load producers list for admin/manager filter
-  useEffect(() => {
+  const [migrating, setMigrating] = useState(false);
+
+  const runMigration = async () => {
+    if (!window.confirm('This will sync all policy and client statuses based on existing renewal records. Run migration?')) return;
+    setMigrating(true);
+    try {
+      const res = await api.post('/renewals/migrate');
+      const r = res.data.results;
+      toast.success(`Migration done — ${r.renewed} renewed, ${r.cancelled} cancelled, ${r.lapsed} lapsed, ${r.clientsSynced} clients synced`);
+      fetchRenewals();
+      fetchStats();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Migration failed');
+    } finally { setMigrating(false); }
+  };
     if (user?.role === 'admin' || user?.role === 'manager') {
       api.get('/users', { params: { role: 'producer', limit: 100 } })
         .then((r) => setProducers(r.data.data || []))
@@ -421,6 +434,16 @@ export default function Renewals() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-bold text-slate-800">Renewals</h1>
         <div className="flex items-center gap-2 flex-wrap">
+          {(user?.role === 'admin' || user?.role === 'manager') && (
+            <button
+              onClick={runMigration}
+              disabled={migrating}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700 transition-all disabled:opacity-50"
+              title="Sync all policy and client statuses from existing renewal records"
+            >
+              {migrating ? 'Syncing…' : '⚙ Sync Statuses'}
+            </button>
+          )}
           {/* Upcoming toggle */}
           <button
             onClick={() => { setUpcomingOnly(!upcomingOnly); setStatusFilter(''); setPage(1); }}

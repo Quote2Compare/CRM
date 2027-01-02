@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { protect } from '../middleware/auth.js';
+import { authorize } from '../middleware/rbac.js';
 import validate from '../middleware/validate.js';
 import {
   listRenewals,
@@ -9,6 +10,7 @@ import {
   processRenewal,
   getRenewalStats,
   updateRenewal,
+  runRenewalMigration,
 } from '../controllers/renewal.controller.js';
 
 const router = Router();
@@ -17,6 +19,7 @@ router.use(protect);
 
 router.get('/', listRenewals);
 router.get('/stats', getRenewalStats);
+router.post('/migrate', authorize('admin', 'manager'), runRenewalMigration);
 router.get('/:id', getRenewal);
 router.post('/', [body('policyId').isMongoId().withMessage('Policy ID is required'), body('notes').optional().isString()], validate, createRenewal);
 router.post('/:id/process', [

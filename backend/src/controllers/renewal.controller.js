@@ -285,3 +285,70 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
 
   res.json({ pending, expiring7, expiring30, expiring90, inProgress });
 });
+
+// POST /renewals/migrate — one-time fix for existing records
+// Syncs policyStatus and clientStatus based on renewal outcomes already in DB
+export const runRenewalMigration = asyncHandler(async (req, res) => {
+  const results = { renewed: 0, cancelled: 0, lapsed: 0, clientsSynced: 0, errors: [] };
+
+  // 1. Renewals with status Done → original policy should be Renewed
+  const doneRenewals = await Renewal.find({ status: 'Done' }).select('originalPolicyId clientId');
+  for (const r of doneRenewals) {
+    try {
+      const updated = await Policy.findByIdAndUpdate(
+        r.originalPolicyId,
+        { policyStatus: 'Renewed' },
+        { new: true }
+      );
+      if (updated) results.renewed++;
+    } catch (e) {
+      results.errors.push(`Renewal ${r._id}: ${e.message}`);
+    }
+  }
+
+  // 2. Renewals with status Cancelled → original policy should be Cancelled
+  const cancelledRenewals = await Renewal.find({ status: 'Cancelled' }).select('originalPolicyId clientId');
+  for (const r of cancelledRenewals) {
+    try {
+      const updated = await Policy.findByIdAndUpdate(
+        r.originalPolicyId,
+        { policyStatus: 'Cancelled' },
+        { new: true }
+      );
+      if (updated) results.cancelled++;
+    } catch (e) {
+      results.errors.push(`Renewal ${r._id}: ${e.message}`);
+    }
+  }
+
+  // 3. Renewals with status Lapsed → original policy should be Expired
+  const lapsedRenewals = await Renewal.find({ status: 'Lapsed' }).select('originalPolicyId clientId');
+  for (const r of lapsedRenewals) {
+    try {
+      const updated = await Policy.findByIdAndUpdate(
+        r.originalPolicyId,
+        { policyStatus: 'Expired' },
+        { new: true }
+      );
+      if (updated) results.lapsed++;
+    } catch (e) {
+      results.errors.push(`Renewal ${r._id}: ${e.message}`);
+    }
+  }
+
+  // 4. Re-sync all client statuses from their current policy states
+  const allClientIds = await Policy.distinct('clientId');
+  for (const clientId of allClientIds) {
+    try {
+      await syncClientStatus(clientId);
+      results.clientsSynced++;
+    } catch (e) {
+      results.errors.push(`Client ${clientId}: ${e.message}`);
+    }
+  }
+
+  res.json({
+    message: 'Migration complete',
+    results,
+  });
+});
