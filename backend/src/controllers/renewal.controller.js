@@ -28,9 +28,8 @@ async function syncClientStatus(clientId) {
     await Client.findByIdAndUpdate(clientId, { clientStatus: 'Active' });
     return 'Active';
   }
-  // No active policies — check what ended them
   const cancelledCount = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
-  const expiredCount   = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up'] } });
+  const expiredCount   = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up', 'Renewed'] } });
   const totalPolicies  = await Policy.countDocuments({ clientId });
   if (totalPolicies === 0) return null;
   if (cancelledCount > 0 && expiredCount === 0) {
@@ -188,9 +187,10 @@ export const processRenewal = asyncHandler(async (req, res) => {
   await renewal.save();
 
   // Update the original policy
+  // Update the original policy — mark as Renewed (not Expired)
   const originalPolicy = await Policy.findById(renewal.originalPolicyId);
   if (originalPolicy) {
-    originalPolicy.policyStatus = 'Expired';
+    originalPolicy.policyStatus = 'Renewed';
     originalPolicy.nextPolicyId = newPolicyId || null;
     await originalPolicy.save();
   }

@@ -8,6 +8,7 @@ export const POLICY_STATUSES = [
   'Active',
   'Expiring Soon',
   'Renewal Pending',
+  'Renewed',
   'Cancelled',
   'Expired',
   'Not Taken Up',
