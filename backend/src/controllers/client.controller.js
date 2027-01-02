@@ -438,6 +438,8 @@ export const reactivateClient = asyncHandler(async (req, res) => {
 
   res.json({ client, message: 'Client reactivated successfully' });
 });
+/* ═══════════════════════════════════════════════════════════
+   CLIENT EMAIL TEMPLATES — built-in one-click emails
    These are the available quick-send email types.
    Each has a pre-built HTML body with the client's name filled in.
 ═══════════════════════════════════════════════════════════ */
