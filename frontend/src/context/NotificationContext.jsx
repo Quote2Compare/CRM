@@ -4,7 +4,7 @@ import { useAuth } from './AuthContext.jsx';
 
 const NotificationContext = createContext(null);
 
-const POLL_INTERVAL_MS = 90_000;   // 90 seconds — less aggressive
+const POLL_INTERVAL_MS = 60_000;   // 60 seconds
 const MAX_STORED_IDS   = 300;      // keep localStorage small
 
 export function NotificationProvider({ children }) {
