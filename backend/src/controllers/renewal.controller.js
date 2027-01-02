@@ -213,23 +213,6 @@ export const processRenewal = asyncHandler(async (req, res) => {
   res.json({ renewal, message: 'Policy renewed successfully' });
 });
 
-// GET /renewals/stats — upcoming renewals pipeline
-export const getRenewalStats = asyncHandler(async (req, res) => {
-  const filter = renewalScopeFilter(req);
-  const now = new Date();
-  const upcoming30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const upcoming90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
-
-  const [pending, expiring30, expiring90, inProgress] = await Promise.all([
-    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] } }),
-    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] }, expiryDate: { $gte: now, $lte: upcoming30 } }),
-    Renewal.countDocuments({ ...filter, status: { $in: ['Pending', 'In Progress'] }, expiryDate: { $gte: now, $lte: upcoming90 } }),
-    Renewal.countDocuments({ ...filter, status: 'In Progress' }),
-  ]);
-
-  res.json({ pending, expiring30, expiring90, inProgress });
-});
-
 // PATCH /renewals/:id — update status, notes, reminders, cancellation/lapse reason
 export const updateRenewal = asyncHandler(async (req, res) => {
   const renewal = await Renewal.findById(req.params.id);
