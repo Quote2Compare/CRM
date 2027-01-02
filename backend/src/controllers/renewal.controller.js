@@ -2,6 +2,7 @@ import { body } from 'express-validator';
 import Renewal from '../models/Renewal.js';
 import { RENEWAL_STATUSES, REMINDER_SCHEDULE } from '../models/Renewal.js';
 import Policy from '../models/Policy.js';
+import Client from '../models/Client.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { badRequest, notFoundErr, forbidden } from '../utils/errors.js';
 import validate from '../middleware/validate.js';
@@ -9,12 +10,49 @@ import { paginateResults } from '../utils/pagination.js';
 import { ids } from '../utils/idGenerator.js';
 import logActivity from '../utils/activityLogger.js';
 
+/**
+ * Recompute a client's lifecycle status after a policy event.
+ * Rules:
+ *  - If any policy belonging to the client is Active or Expiring Soon → Active
+ *  - Else if any renewal was just marked Done → Renewed
+ *  - Else if all policies are Cancelled → Cancelled
+ *  - Else → Lapsed
+ * We only downgrade to Cancelled/Lapsed when no active policies remain.
+ */
+async function syncClientStatus(clientId) {
+  const activePolicies = await Policy.countDocuments({
+    clientId,
+    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending'] },
+  });
+  if (activePolicies > 0) {
+    await Client.findByIdAndUpdate(clientId, { clientStatus: 'Active' });
+    return 'Active';
+  }
+  // No active policies — check what ended them
+  const cancelledCount = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
+  const expiredCount   = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up'] } });
+  const totalPolicies  = await Policy.countDocuments({ clientId });
+  if (totalPolicies === 0) return null;
+  if (cancelledCount > 0 && expiredCount === 0) {
+    await Client.findByIdAndUpdate(clientId, { clientStatus: 'Cancelled' });
+    return 'Cancelled';
+  }
+  await Client.findByIdAndUpdate(clientId, { clientStatus: 'Lapsed' });
+  return 'Lapsed';
+}
+
 function renewalScopeFilter(req) {
   if (req.user.role === 'admin' || req.user.role === 'manager') return {};
   return { producerId: req.user._id };
 }
 
 // GET /renewals
+// Extra query params:
+//   upcoming=true  → only Pending/In Progress renewals expiring within 90 days (the "Upcoming Renewals" window)
+//   search         → client name / renewal number / policy number substring
+//   producerId     → filter by producer (admin/manager only)
+//   clientId       → filter by client
+//   dateFrom/dateTo → expiry date range (ISO strings)
 export const listRenewals = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
@@ -25,11 +63,37 @@ export const listRenewals = asyncHandler(async (req, res) => {
   if (req.query.policyId) filter.originalPolicyId = req.query.policyId;
   if (req.query.clientId) filter.clientId = req.query.clientId;
 
+  // Upcoming window: active renewals expiring within 90 days from now
+  if (req.query.upcoming === 'true') {
+    const now = new Date();
+    const window90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+    filter.status = { $in: ['Pending', 'In Progress'] };
+    filter.expiryDate = { $lte: window90 };
+  }
+
+  // Date range filter
+  if (req.query.dateFrom || req.query.dateTo) {
+    filter.expiryDate = filter.expiryDate || {};
+    if (req.query.dateFrom) filter.expiryDate.$gte = new Date(req.query.dateFrom);
+    if (req.query.dateTo)   filter.expiryDate.$lte = new Date(req.query.dateTo);
+  }
+
+  // Producer filter (manager/admin only)
+  if (req.query.producerId && (req.user.role === 'admin' || req.user.role === 'manager')) {
+    filter.producerId = req.query.producerId;
+  }
+
+  // Text search — matched after population via aggregation or in-memory; use renewalNumber index
+  if (req.query.search) {
+    const term = req.query.search.trim();
+    filter.renewalNumber = { $regex: term, $options: 'i' };
+  }
+
   const [renewals, total] = await Promise.all([
     Renewal.find(filter)
-      .populate('originalPolicyId', 'policyNumber policyId expiryDate')
-      .populate('newPolicyId', 'policyNumber policyId')
-      .populate('clientId', 'firstName lastName')
+      .populate('originalPolicyId', 'policyNumber policyId expiryDate effectiveDate insurerId productId')
+      .populate('newPolicyId', 'policyNumber policyId effectiveDate expiryDate')
+      .populate('clientId', 'firstName lastName email phone')
       .populate('producerId', 'firstName lastName')
       .sort({ expiryDate: 1 })
       .skip(skip)
@@ -94,8 +158,9 @@ export const createRenewal = asyncHandler(async (req, res) => {
 });
 
 // POST /renewals/:id/process — mark renewal as done and create a new policy term
+// Body: { newPolicyId?, newEffectiveDate?, newExpiryDate? }
 export const processRenewal = asyncHandler(async (req, res) => {
-  const { newPolicyId } = req.body;
+  const { newPolicyId, newEffectiveDate, newExpiryDate } = req.body;
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
 
@@ -109,14 +174,33 @@ export const processRenewal = asyncHandler(async (req, res) => {
     await Policy.findByIdAndUpdate(newPolicyId, { previousPolicyId: renewal.originalPolicyId });
   }
 
+  // Store new policy period dates on the renewal record
+  if (newEffectiveDate) renewal.newEffectiveDate = new Date(newEffectiveDate);
+  if (newExpiryDate)    renewal.newExpiryDate    = new Date(newExpiryDate);
+
   renewal.status = 'Done';
   await renewal.save();
 
+  // Update the original policy
   const originalPolicy = await Policy.findById(renewal.originalPolicyId);
   if (originalPolicy) {
     originalPolicy.policyStatus = 'Expired';
     originalPolicy.nextPolicyId = newPolicyId || null;
     await originalPolicy.save();
+  }
+
+  // Update the new policy's effective/expiry dates if provided and a newPolicyId was given
+  if (newPolicyId && (newEffectiveDate || newExpiryDate)) {
+    const updates = {};
+    if (newEffectiveDate) updates.effectiveDate = new Date(newEffectiveDate);
+    if (newExpiryDate)    updates.expiryDate    = new Date(newExpiryDate);
+    updates.policyStatus = 'Active';
+    await Policy.findByIdAndUpdate(newPolicyId, updates);
+  }
+
+  // Auto-update client status to Renewed
+  if (renewal.clientId) {
+    await Client.findByIdAndUpdate(renewal.clientId, { clientStatus: 'Renewed' });
   }
 
   logActivity({ type: 'renewal', description: 'Policy renewed — new term created', entityType: 'renewal', entityId: renewal._id, policyId: renewal.originalPolicyId, performedBy: req.user._id });
@@ -140,7 +224,7 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
   res.json({ pending, expiring30, expiring90, inProgress });
 });
 
-// PATCH /renewals/:id — update status and/or remindersSent count
+// PATCH /renewals/:id — update status, notes, reminders, cancellation/lapse reason
 export const updateRenewal = asyncHandler(async (req, res) => {
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
@@ -150,7 +234,8 @@ export const updateRenewal = asyncHandler(async (req, res) => {
     throw forbidden('You can only update your own renewals.');
   }
 
-  const { status, remindersSent, notes } = req.body;
+  const { status, remindersSent, notes, cancellationReason, lapseReason } = req.body;
+  const previousStatus = renewal.status;
 
   if (status) {
     if (!RENEWAL_STATUSES.includes(status)) throw badRequest('Invalid status.');
@@ -158,6 +243,8 @@ export const updateRenewal = asyncHandler(async (req, res) => {
   }
 
   if (notes !== undefined) renewal.notes = notes;
+  if (cancellationReason !== undefined) renewal.cancellationReason = cancellationReason;
+  if (lapseReason !== undefined)        renewal.lapseReason        = lapseReason;
 
   if (remindersSent !== undefined) {
     const count = Math.max(0, Math.min(Number(remindersSent), renewal.reminders.length));
@@ -169,5 +256,22 @@ export const updateRenewal = asyncHandler(async (req, res) => {
   }
 
   await renewal.save();
+
+  // When a renewal moves to Lapsed or Cancelled, update the original policy and client status
+  if (status && status !== previousStatus) {
+    if (status === 'Lapsed') {
+      await Policy.findByIdAndUpdate(renewal.originalPolicyId, { policyStatus: 'Expired' });
+      if (renewal.clientId) await syncClientStatus(renewal.clientId);
+    }
+    if (status === 'Cancelled') {
+      const reason = cancellationReason || 'Renewal cancelled';
+      await Policy.findByIdAndUpdate(renewal.originalPolicyId, {
+        policyStatus: 'Cancelled',
+        $set: { notes: reason },
+      });
+      if (renewal.clientId) await syncClientStatus(renewal.clientId);
+    }
+  }
+
   res.json({ renewal, message: 'Renewal updated' });
 });

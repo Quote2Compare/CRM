@@ -19,7 +19,17 @@ router.get('/', listRenewals);
 router.get('/stats', getRenewalStats);
 router.get('/:id', getRenewal);
 router.post('/', [body('policyId').isMongoId().withMessage('Policy ID is required'), body('notes').optional().isString()], validate, createRenewal);
-router.post('/:id/process', [body('newPolicyId').optional().isMongoId()], validate, processRenewal);
-router.patch('/:id', [body('status').optional().isString(), body('remindersSent').optional().isNumeric()], validate, updateRenewal);
+router.post('/:id/process', [
+  body('newPolicyId').optional().isMongoId(),
+  body('newEffectiveDate').optional().isISO8601(),
+  body('newExpiryDate').optional().isISO8601(),
+], validate, processRenewal);
+router.patch('/:id', [
+  body('status').optional().isString(),
+  body('remindersSent').optional().isNumeric(),
+  body('notes').optional().isString(),
+  body('cancellationReason').optional().isString(),
+  body('lapseReason').optional().isString(),
+], validate, updateRenewal);
 
 export default router;

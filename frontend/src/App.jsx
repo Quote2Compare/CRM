@@ -17,6 +17,7 @@ import LeadProfile      from './pages/LeadProfile.jsx';
 import Policies         from './pages/Policies.jsx';
 import PolicyProfile    from './pages/PolicyProfile.jsx';
 import PolicyRegistration from './pages/PolicyRegistration.jsx';
+import CancelledLapsedClients from './pages/CancelledLapsedClients.jsx';
 import Renewals         from './pages/Renewals.jsx';
 import Tasks            from './pages/Tasks.jsx';
 import Documents        from './pages/Documents.jsx';
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/"              element={<Dashboard />} />
         <Route path="/dashboard"     element={<Dashboard />} />
         <Route path="/clients"       element={<Clients />} />
+        <Route path="/clients/cancelled-lapsed" element={<CancelledLapsedClients />} />
         <Route path="/clients/:id"   element={<ClientProfile />} />
         <Route path="/leads"         element={<Leads />} />
         <Route path="/leads/kanban"  element={<LeadKanban />} />

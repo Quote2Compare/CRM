@@ -302,8 +302,139 @@ export const deleteClient = asyncHandler(async (req, res) => {
   res.json({ message: 'Client deactivated successfully' });
 });
 
-/* ═══════════════════════════════════════════════════════════
-   CLIENT EMAIL TEMPLATES — built-in one-click emails
+// GET /clients/cancelled-lapsed
+// Returns clients whose clientStatus is Cancelled or Lapsed, with their most recent policy detail.
+// Query params: status (Cancelled|Lapsed), search, producerId, page, limit
+export const listCancelledLapsedClients = asyncHandler(async (req, res) => {
+  const page  = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+  const skip  = (page - 1) * limit;
+
+  const filter = { clientStatus: { $in: ['Cancelled', 'Lapsed'] } };
+
+  // Producers only see their own clients
+  if (req.user.role === 'producer') filter.ownerProducerId = req.user._id;
+  if (req.query.producerId && (req.user.role === 'admin' || req.user.role === 'manager')) {
+    filter.ownerProducerId = req.query.producerId;
+  }
+
+  if (req.query.status && ['Cancelled', 'Lapsed'].includes(req.query.status)) {
+    filter.clientStatus = req.query.status;
+  }
+
+  if (req.query.search) {
+    const term = req.query.search.trim();
+    filter.$or = [
+      { firstName:   { $regex: term, $options: 'i' } },
+      { lastName:    { $regex: term, $options: 'i' } },
+      { email:       { $regex: term, $options: 'i' } },
+      { phone:       { $regex: term, $options: 'i' } },
+      { businessName:{ $regex: term, $options: 'i' } },
+    ];
+  }
+
+  const [clients, total] = await Promise.all([
+    Client.find(filter)
+      .populate('ownerProducerId', 'firstName lastName email')
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Client.countDocuments(filter),
+  ]);
+
+  // For each client, attach their most recent Cancelled/Expired policy with insurer detail
+  const clientIds = clients.map((c) => c._id);
+  const policies = await Policy.find({
+    clientId:     { $in: clientIds },
+    policyStatus: { $in: ['Cancelled', 'Expired', 'Not Taken Up'] },
+  })
+    .populate('insurerId', 'companyName')
+    .sort({ updatedAt: -1 });
+
+  // Attach most recent relevant policy per client
+  const policyMap = {};
+  for (const p of policies) {
+    const cid = p.clientId.toString();
+    if (!policyMap[cid]) policyMap[cid] = p; // first = most recent (already sorted)
+  }
+
+  // For each client, also pull the renewal record that triggered the status change
+  const renewals = await (await import('../models/Renewal.js')).default
+    .find({
+      clientId: { $in: clientIds },
+      status:   { $in: ['Cancelled', 'Lapsed'] },
+    })
+    .sort({ updatedAt: -1 });
+
+  const renewalMap = {};
+  for (const r of renewals) {
+    const cid = r.clientId.toString();
+    if (!renewalMap[cid]) renewalMap[cid] = r;
+  }
+
+  const result = clients.map((c) => {
+    const policy  = policyMap[c._id.toString()]  || null;
+    const renewal = renewalMap[c._id.toString()] || null;
+    return {
+      client: c,
+      policy: policy
+        ? {
+            _id:              policy._id,
+            policyNumber:     policy.policyNumber || policy.policyId,
+            effectiveDate:    policy.effectiveDate,
+            expiryDate:       policy.expiryDate,
+            policyStatus:     policy.policyStatus,
+            insurer:          policy.insurerId?.companyName || '—',
+            notes:            policy.notes || '',
+          }
+        : null,
+      renewal: renewal
+        ? {
+            _id:                renewal._id,
+            renewalNumber:      renewal.renewalNumber,
+            status:             renewal.status,
+            cancellationReason: renewal.cancellationReason || '',
+            lapseReason:        renewal.lapseReason        || '',
+            updatedAt:          renewal.updatedAt,
+          }
+        : null,
+    };
+  });
+
+  res.json(paginateResults(result, total, page, limit));
+});
+
+// POST /clients/:id/reactivate — move a Cancelled/Lapsed client back to Active
+// Used when a cancelled/lapsed client purchases a new policy.
+export const reactivateClient = asyncHandler(async (req, res) => {
+  const client = await Client.findById(req.params.id);
+  if (!client) throw notFoundErr('Client not found');
+
+  if (req.user.role === 'producer') {
+    if (!client.ownerProducerId || client.ownerProducerId.toString() !== req.user._id.toString()) {
+      throw forbidden('You can only reactivate your own clients.');
+    }
+  }
+
+  if (!['Cancelled', 'Lapsed'].includes(client.clientStatus)) {
+    throw badRequest(`Client is currently "${client.clientStatus}" and does not need reactivation.`);
+  }
+
+  client.clientStatus = 'Active';
+  client.isActive     = true;
+  await client.save();
+
+  await logActivity({
+    type:        'update',
+    description: `Client ${client.firstName} ${client.lastName} reactivated from ${client.clientStatus}`,
+    entityType:  'client',
+    entityId:    client._id,
+    clientId:    client._id,
+    performedBy: req.user._id,
+  });
+
+  res.json({ client, message: 'Client reactivated successfully' });
+});
    These are the available quick-send email types.
    Each has a pre-built HTML body with the client's name filled in.
 ═══════════════════════════════════════════════════════════ */

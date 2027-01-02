@@ -40,6 +40,13 @@ const clientSchema = new Schema(
     ownerProducerId: { type: Schema.Types.ObjectId, ref: 'User', index: true, default: null },
     ownershipHistory: [ownershipHistoryEntrySchema],
     isActive: { type: Boolean, default: true },
+    // Lifecycle status — managed automatically by renewal/cancellation workflow
+    clientStatus: {
+      type: String,
+      enum: ['Active', 'Renewed', 'Cancelled', 'Lapsed'],
+      default: 'Active',
+      index: true,
+    },
   },
   { timestamps: true }
 );

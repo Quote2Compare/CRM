@@ -221,7 +221,20 @@ export default function ClientProfile() {
           <h1 className="text-xl font-bold text-slate-800">
             {client.firstName} {client.lastName && client.lastName !== '.' ? client.lastName : ''}
           </h1>
-          <p className="text-xs text-slate-500 font-mono">{client.clientId}</p>
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            <p className="text-xs text-slate-500 font-mono">{client.clientId}</p>
+            {client.clientStatus && (
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                client.clientStatus === 'Active'    ? 'bg-emerald-100 text-emerald-700' :
+                client.clientStatus === 'Renewed'   ? 'bg-indigo-100 text-indigo-700'  :
+                client.clientStatus === 'Cancelled' ? 'bg-red-100 text-red-700'        :
+                client.clientStatus === 'Lapsed'    ? 'bg-amber-100 text-amber-700'    :
+                'bg-slate-100 text-slate-500'
+              }`}>
+                {client.clientStatus}
+              </span>
+            )}
+          </div>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {/* Call button */}
@@ -265,6 +278,48 @@ export default function ClientProfile() {
           </div>
         ))}
       </div>
+
+      {/* Current Policy Period — shown when at least one active/expiring policy exists */}
+      {(() => {
+        const activePolicies = related.policies.filter((p) =>
+          ['Active', 'Expiring Soon', 'Renewal Pending'].includes(p.policyStatus)
+        );
+        if (!activePolicies.length) return null;
+        // Show the most recently effective policy
+        const current = [...activePolicies].sort((a, b) =>
+          new Date(b.effectiveDate || 0) - new Date(a.effectiveDate || 0)
+        )[0];
+        return (
+          <div className="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
+            <div>
+              <p className="text-xs text-indigo-400 font-medium">Current Policy</p>
+              <p className="font-semibold text-indigo-800 font-mono">{current.policyNumber || current.policyId}</p>
+            </div>
+            <div>
+              <p className="text-xs text-indigo-400 font-medium">Effective Date</p>
+              <p className="font-semibold text-indigo-800">
+                {current.effectiveDate ? new Date(current.effectiveDate).toLocaleDateString() : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-indigo-400 font-medium">Expiry Date</p>
+              <p className="font-semibold text-indigo-800">
+                {current.expiryDate ? new Date(current.expiryDate).toLocaleDateString() : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-indigo-400 font-medium">Status</p>
+              <StatusBadge status={current.policyStatus} />
+            </div>
+            {current.insurerId?.companyName && (
+              <div>
+                <p className="text-xs text-indigo-400 font-medium">Insurer</p>
+                <p className="font-semibold text-indigo-800">{current.insurerId.companyName}</p>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Tabs */}
       <div className="border-b border-slate-200 overflow-x-auto">

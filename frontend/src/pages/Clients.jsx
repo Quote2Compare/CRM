@@ -10,6 +10,21 @@ import CanadaAddressFields, { formatAddressString } from '../components/CanadaAd
 
 const LEAD_SOURCES = ['Website', 'Referral', 'Social Media', 'Cold Call', 'Walk-in', 'Email Campaign', 'Other'];
 
+function ClientStatusBadge({ status }) {
+  const map = {
+    Active:    'bg-emerald-100 text-emerald-700',
+    Renewed:   'bg-indigo-100 text-indigo-700',
+    Cancelled: 'bg-red-100 text-red-600',
+    Lapsed:    'bg-amber-100 text-amber-700',
+  };
+  if (!status || status === 'Active') return null; // don't clutter with default
+  return (
+    <span className={`ml-1.5 inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${map[status] || 'bg-slate-100 text-slate-500'}`}>
+      {status}
+    </span>
+  );
+}
+
 export default function Clients() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -95,7 +110,15 @@ export default function Clients() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Clients</h1>
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">Clients</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Active clients only.{' '}
+            <button onClick={() => navigate('/clients/cancelled-lapsed')} className="text-indigo-600 hover:underline font-medium">
+              View Cancelled &amp; Lapsed →
+            </button>
+          </p>
+        </div>
         <button onClick={() => setShowCreate(true)} className="btn-primary"><Plus className="w-4 h-4" /> New Client</button>
       </div>
 
@@ -126,7 +149,7 @@ export default function Clients() {
                 {clients.map((c) => (
                   <tr key={c._id} className="hover:bg-slate-50">
                     <td><span className="font-mono text-xs text-slate-500">{c.clientId}</span></td>
-                    <td><span className="font-medium text-slate-800">{formatClientName(c.firstName, c.lastName)}</span></td>
+                    <td><span className="font-medium text-slate-800">{formatClientName(c.firstName, c.lastName)}<ClientStatusBadge status={c.clientStatus} /></span></td>
                     <td>{c.email || <span className="text-slate-400">—</span>}</td>
                     <td>{c.phone || <span className="text-slate-400">—</span>}</td>
                     <td>{c.leadSource || <span className="text-slate-400">—</span>}</td>

@@ -25,6 +25,12 @@ const renewalSchema = new Schema(
     status: { type: String, enum: RENEWAL_STATUSES, default: 'Pending', index: true },
     reminders: [reminderSchema],
     notes: { type: String, default: '' },
+    // Populated when a renewal is processed — links to the new policy term
+    newEffectiveDate: { type: Date, default: null },
+    newExpiryDate: { type: Date, default: null },
+    // Reason captured when status is set to Lapsed or Cancelled
+    cancellationReason: { type: String, default: '' },
+    lapseReason: { type: String, default: '' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }

@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Users, Target, FileText,
   RefreshCw, CheckSquare, FolderOpen, Mail,
   Building2, BarChart3, Shield, Settings, UserCog, ClipboardList, UserCircle,
-  Flag,
+  Flag, UserX,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEffect, useState } from 'react';
@@ -16,6 +16,7 @@ const ALL_NAV = [
   { to: '/leads/kanban', label: 'Pipeline',  icon: ClipboardList,   roles: ['admin', 'manager', 'producer'] },
   { to: '/policies',     label: 'Policies',  icon: FileText,        roles: ['admin', 'manager', 'producer'] },
   { to: '/renewals',     label: 'Renewals',  icon: RefreshCw,       roles: ['admin', 'manager', 'producer'] },
+  { to: '/clients/cancelled-lapsed', label: 'Cancelled & Lapsed', icon: UserX, roles: ['admin', 'manager', 'producer'] },
   { to: '/tasks',        label: 'Tasks',     icon: CheckSquare,     roles: ['admin', 'manager', 'producer'] },
   { to: '/documents',    label: 'Documents', icon: FolderOpen,      roles: ['admin', 'manager', 'producer'] },
   { to: '/email/logs',   label: 'Email Logs',icon: Mail,            roles: ['admin', 'manager', 'producer'] },

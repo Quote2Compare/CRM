@@ -15,6 +15,8 @@ import {
   deleteClient,
   listClientEmailTemplates,
   sendClientEmail,
+  listCancelledLapsedClients,
+  reactivateClient,
 } from '../controllers/client.controller.js';
 
 const router = Router();
@@ -22,9 +24,11 @@ router.use(protect);
 
 router.get('/', listClients);
 router.get('/duplicates/check', checkDuplicates);
+router.get('/cancelled-lapsed', listCancelledLapsedClients);
 router.get('/:id', getClient);
 router.get('/:id/email-templates', listClientEmailTemplates);
 router.post('/:id/send-email', sendClientEmail);
+router.post('/:id/reactivate', reactivateClient);
 router.post('/', createClientValidation, validate, createClient);
 router.put('/:id', updateClientValidation, validate, updateClient);
 router.post('/:id/assign', authorize('admin'),
