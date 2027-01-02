@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
-export const RENEWAL_STATUSES = ['Pending', 'In Progress', 'Done', 'Lapsed', 'Cancelled'];
+// 'Done' kept for backward compat with existing records; 'Renewed' is the new terminal success state
+export const RENEWAL_STATUSES = ['Pending', 'In Progress', 'Renewed', 'Done', 'Lapsed', 'Cancelled'];
 
 const reminderSchema = new Schema(
   {
@@ -25,10 +26,15 @@ const renewalSchema = new Schema(
     status: { type: String, enum: RENEWAL_STATUSES, default: 'Pending', index: true },
     reminders: [reminderSchema],
     notes: { type: String, default: '' },
-    // Populated when a renewal is processed — links to the new policy term
+    // User-triggered reminder actions (replaces manual reminder dots)
+    reminderSent: { type: Boolean, default: false },
+    reminderSentAt: { type: Date, default: null },
+    questionnaireSent: { type: Boolean, default: false },
+    questionnaireSentAt: { type: Date, default: null },
+    // Populated when renewal is processed
     newEffectiveDate: { type: Date, default: null },
     newExpiryDate: { type: Date, default: null },
-    // Reason captured when status is set to Lapsed or Cancelled
+    // Reason captured when status is Lapsed or Cancelled
     cancellationReason: { type: String, default: '' },
     lapseReason: { type: String, default: '' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

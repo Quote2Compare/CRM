@@ -30,8 +30,8 @@ router.post('/:id/process', [
   body('newExpiryDate').optional().isISO8601(),
 ], validate, processRenewal);
 router.patch('/:id', [
-  body('status').optional().isString(),
-  body('remindersSent').optional().isNumeric(),
+  body('reminderSent').optional().isBoolean(),
+  body('questionnaireSent').optional().isBoolean(),
   body('notes').optional().isString(),
   body('cancellationReason').optional().isString(),
   body('lapseReason').optional().isString(),

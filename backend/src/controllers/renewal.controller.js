@@ -61,8 +61,8 @@ export const listRenewals = asyncHandler(async (req, res) => {
   if (req.query.status) {
     filter.status = req.query.status;
   } else if (req.query.upcoming !== 'true') {
-    // Default view: hide Done, Lapsed, Cancelled (they clutter the active pipeline)
-    filter.status = { $nin: ['Done', 'Lapsed', 'Cancelled'] };
+    // Default view: hide Renewed, Done, Lapsed, Cancelled
+    filter.status = { $nin: ['Renewed', 'Done', 'Lapsed', 'Cancelled'] };
   }
   if (req.query.policyId) filter.originalPolicyId = req.query.policyId;
   if (req.query.clientId) filter.clientId = req.query.clientId;
@@ -182,7 +182,7 @@ export const processRenewal = asyncHandler(async (req, res) => {
   if (newEffectiveDate) renewal.newEffectiveDate = new Date(newEffectiveDate);
   if (newExpiryDate)    renewal.newExpiryDate    = new Date(newExpiryDate);
 
-  renewal.status = 'Done';
+  renewal.status = 'Renewed';
   await renewal.save();
 
   // Update the original policy
@@ -214,54 +214,39 @@ export const processRenewal = asyncHandler(async (req, res) => {
   res.json({ renewal, message: 'Policy renewed successfully' });
 });
 
-// PATCH /renewals/:id — update status, notes, reminders, cancellation/lapse reason
+// PATCH /renewals/:id — mark reminderSent / questionnaireSent; status is system-controlled
+// Allowed body fields: reminderSent (bool), questionnaireSent (bool), notes, cancellationReason, lapseReason
+// Manual status changes are blocked — status is derived from actions
 export const updateRenewal = asyncHandler(async (req, res) => {
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
 
-  // Ownership check for producers
   if (req.user.role === 'producer' && renewal.producerId?.toString() !== req.user._id.toString()) {
     throw forbidden('You can only update your own renewals.');
   }
 
-  const { status, remindersSent, notes, cancellationReason, lapseReason } = req.body;
-  const previousStatus = renewal.status;
-
-  if (status) {
-    if (!RENEWAL_STATUSES.includes(status)) throw badRequest('Invalid status.');
-    renewal.status = status;
-  }
+  const { reminderSent, questionnaireSent, notes, cancellationReason, lapseReason } = req.body;
 
   if (notes !== undefined) renewal.notes = notes;
   if (cancellationReason !== undefined) renewal.cancellationReason = cancellationReason;
   if (lapseReason !== undefined)        renewal.lapseReason        = lapseReason;
 
-  if (remindersSent !== undefined) {
-    const count = Math.max(0, Math.min(Number(remindersSent), renewal.reminders.length));
-    renewal.reminders = renewal.reminders.map((r, i) => ({
-      ...r.toObject(),
-      sent: i < count,
-      sentAt: i < count ? (r.sentAt || new Date()) : null,
-    }));
+  // Mark reminder actions — once set to true they cannot be unset
+  if (reminderSent === true && !renewal.reminderSent) {
+    renewal.reminderSent   = true;
+    renewal.reminderSentAt = new Date();
+  }
+  if (questionnaireSent === true && !renewal.questionnaireSent) {
+    renewal.questionnaireSent   = true;
+    renewal.questionnaireSentAt = new Date();
+  }
+
+  // Auto-advance status: any reminder action moves Pending → In Progress
+  if ((renewal.reminderSent || renewal.questionnaireSent) && renewal.status === 'Pending') {
+    renewal.status = 'In Progress';
   }
 
   await renewal.save();
-
-  // When a renewal moves to Lapsed or Cancelled, update the original policy and client status
-  if (status && status !== previousStatus) {
-    if (status === 'Lapsed') {
-      await Policy.findByIdAndUpdate(renewal.originalPolicyId, { policyStatus: 'Expired' });
-      if (renewal.clientId) await syncClientStatus(renewal.clientId);
-    }
-    if (status === 'Cancelled') {
-      const reason = cancellationReason || 'Renewal cancelled';
-      await Policy.findByIdAndUpdate(renewal.originalPolicyId, {
-        policyStatus: 'Cancelled',
-        $set: { notes: reason },
-      });
-      if (renewal.clientId) await syncClientStatus(renewal.clientId);
-    }
-  }
 
   res.json({ renewal, message: 'Renewal updated' });
 });
