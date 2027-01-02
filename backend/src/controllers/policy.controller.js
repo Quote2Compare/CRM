@@ -20,14 +20,14 @@ import logActivity from '../utils/activityLogger.js';
 async function syncClientStatus(clientId) {
   const activePolicies = await Policy.countDocuments({
     clientId,
-    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending'] },
+    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending', 'Renewed'] },
   });
   if (activePolicies > 0) {
     await Client.findByIdAndUpdate(clientId, { clientStatus: 'Active' });
     return;
   }
   const cancelledOnly = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
-  const otherEnded    = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up', 'Renewed'] } });
+  const otherEnded    = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up'] } });
   if (cancelledOnly > 0 && otherEnded === 0) {
     await Client.findByIdAndUpdate(clientId, { clientStatus: 'Cancelled' });
   } else {

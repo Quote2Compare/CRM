@@ -20,19 +20,18 @@ import logActivity from '../utils/activityLogger.js';
  * We only downgrade to Cancelled/Lapsed when no active policies remain.
  */
 async function syncClientStatus(clientId) {
+  // Renewed policy = client is still active (policy was renewed successfully)
   const activePolicies = await Policy.countDocuments({
     clientId,
-    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending'] },
+    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending', 'Renewed'] },
   });
   if (activePolicies > 0) {
     await Client.findByIdAndUpdate(clientId, { clientStatus: 'Active' });
     return 'Active';
   }
-  const cancelledCount = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
-  const expiredCount   = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up', 'Renewed'] } });
-  const totalPolicies  = await Policy.countDocuments({ clientId });
-  if (totalPolicies === 0) return null;
-  if (cancelledCount > 0 && expiredCount === 0) {
+  const cancelledOnly = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
+  const otherEnded    = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up'] } });
+  if (cancelledOnly > 0 && otherEnded === 0) {
     await Client.findByIdAndUpdate(clientId, { clientStatus: 'Cancelled' });
     return 'Cancelled';
   }
@@ -206,9 +205,9 @@ export const processRenewal = asyncHandler(async (req, res) => {
     await Policy.findByIdAndUpdate(newPolicyId, updates);
   }
 
-  // Auto-update client status to Renewed
+  // Auto-update client status to Active (Renewed policy = still an active client)
   if (renewal.clientId) {
-    await Client.findByIdAndUpdate(renewal.clientId, { clientStatus: 'Renewed' });
+    await Client.findByIdAndUpdate(renewal.clientId, { clientStatus: 'Active' });
   }
 
   logActivity({ type: 'renewal', description: 'Policy renewed — new term created', entityType: 'renewal', entityId: renewal._id, policyId: renewal.originalPolicyId, performedBy: req.user._id });
