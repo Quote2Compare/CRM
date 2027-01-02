@@ -78,10 +78,11 @@ export const getTask = asyncHandler(async (req, res) => {
     .populate('clientId', 'firstName lastName')
     .populate('leadId', 'clientName');
   if (!task) throw notFoundErr('Task not found');
-  if (req.user.role === 'producer') {
-    if (task.assignedTo?.toString() !== req.user._id.toString() && task.createdBy?.toString() !== req.user._id.toString()) {
-      throw forbidden('You do not have access to this task.');
-    }
+  const uid = req.user._id.toString();
+  const isCreator  = task.createdBy?._id?.toString() === uid || task.createdBy?.toString() === uid;
+  const isAssignee = task.assignedTo?._id?.toString() === uid || task.assignedTo?.toString() === uid;
+  if (!isCreator && !isAssignee) {
+    throw forbidden('You do not have access to this task.');
   }
   res.json({ task });
 });
@@ -96,14 +97,13 @@ export const updateTask = asyncHandler(async (req, res) => {
   const assignedId  = task.assignedTo?._id?.toString() ?? task.assignedTo?.toString();
   const isCreator   = createdById === userId;
   const isAssignee  = assignedId  === userId;
-  const isAdminOrManager = req.user.role === 'admin' || req.user.role === 'manager';
 
-  if (!isAdminOrManager && !isCreator && !isAssignee) {
+  if (!isCreator && !isAssignee) {
     throw forbidden('You do not have access to this task.');
   }
 
   // Assignee (non-creator) can mark complete OR move back to pending — save remarks too
-  if (!isAdminOrManager && !isCreator && isAssignee) {
+  if (!isCreator && isAssignee) {
     if (req.body.status !== 'Completed' && req.body.status !== 'Pending') {
       throw forbidden('You can only mark this task as completed or move it to pending.');
     }
@@ -138,7 +138,9 @@ export const updateTask = asyncHandler(async (req, res) => {
 export const deleteTask = asyncHandler(async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) throw notFoundErr('Task not found');
-  if (req.user.role === 'producer' && task.createdBy?.toString() !== req.user._id.toString()) {
+  const uid = req.user._id.toString();
+  const isCreator = task.createdBy?._id?.toString() === uid || task.createdBy?.toString() === uid;
+  if (!isCreator) {
     throw forbidden('You can only delete tasks you created.');
   }
   await Task.findByIdAndDelete(req.params.id);
