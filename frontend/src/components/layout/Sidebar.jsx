@@ -1,10 +1,13 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Target, FileText,
   RefreshCw, CheckSquare, FolderOpen, Mail,
   Building2, BarChart3, Shield, Settings, UserCog, ClipboardList, UserCircle,
+  Flag,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useEffect, useState } from 'react';
+import api from '../../services/api.js';
 
 const ALL_NAV = [
   { to: '/dashboard',    label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'producer'] },
@@ -32,7 +35,18 @@ const ALL_NAV = [
 
 export default function Sidebar({ open, onClose }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [taskStats, setTaskStats] = useState(null);
+
+  useEffect(() => {
+    api.get('/tasks/stats').then((r) => setTaskStats(r.data)).catch(() => {});
+  }, []);
+
   if (!user) return null;
+
+  const openCount   = (taskStats?.pending || 0) + (taskStats?.inProgress || 0);
+  const totalCount  = openCount + (taskStats?.completed || 0);
+  const sprintPct   = totalCount > 0 ? Math.round(((taskStats?.completed || 0) / totalCount) * 100) : 0;
 
   return (
     <>
@@ -70,6 +84,38 @@ export default function Sidebar({ open, onClose }) {
             return <NavItem key={item.to} {...item} onClick={onClose} />;
           })}
         </nav>
+
+        {/* ── Fernly-style tasks widget ─────────────────────── */}
+        {taskStats && (
+          <div className="mx-3 mb-3 rounded-xl px-4 py-3.5 relative overflow-hidden"
+            style={{ background: 'linear-gradient(135deg, #2E2A7E 0%, #1E1B4B 100%)' }}>
+            {/* subtle radial highlight */}
+            <div className="absolute inset-0 pointer-events-none"
+              style={{ background: 'radial-gradient(circle at 90% 90%, rgba(129,140,248,0.18) 0%, transparent 60%)' }} />
+            <div className="relative">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center">
+                  <Flag className="w-3 h-3 text-indigo-200" />
+                </span>
+                <p className="text-xs font-semibold text-indigo-200">My Tasks</p>
+              </div>
+              <p className="text-sm font-bold text-white leading-tight">
+                {openCount} open · {sprintPct}% done
+              </p>
+              {/* progress bar */}
+              <div className="mt-2.5 h-1.5 rounded-full bg-white/15 overflow-hidden">
+                <div className="h-full rounded-full bg-indigo-300 transition-all duration-700"
+                  style={{ width: `${sprintPct}%` }} />
+              </div>
+              <button
+                onClick={() => { navigate('/tasks'); onClose?.(); }}
+                className="mt-3 w-full rounded-lg bg-white/10 hover:bg-white/20 transition-colors
+                           text-center text-xs font-semibold text-white py-2">
+                Open Tasks
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="sidebar-footer">v1.2.0</div>
       </aside>

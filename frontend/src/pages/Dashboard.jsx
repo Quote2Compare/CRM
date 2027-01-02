@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, Target, FileText, RefreshCw, CheckSquare,
   TrendingUp, TrendingDown, AlertTriangle, Mail, BarChart3, Trophy,
-  Clock, ArrowRight, Activity, Shield,
+  Clock, ArrowRight, Activity, Shield, ArrowUpRight,
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -18,17 +18,22 @@ import { Card, Spinner } from '../components/ui.jsx';
 const CHART_COLORS = ['#2563EB','#7C3AED','#059669','#D97706','#DC2626','#0284C7','#9333EA','#0891B2'];
 const MONTH_NAMES  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const KPI_THEMES = {
-  blue:   { bg:'#EFF6FF', icon:'#2563EB', border:'#BFDBFE', text:'#1D4ED8' },
-  purple: { bg:'#FAF5FF', icon:'#7C3AED', border:'#DDD6FE', text:'#6D28D9' },
-  green:  { bg:'#F0FDF4', icon:'#16A34A', border:'#BBF7D0', text:'#15803D' },
-  indigo: { bg:'#EFF6FF', icon:'#2563EB', border:'#BFDBFE', text:'#1E40AF' },
-  yellow: { bg:'#FFFBEB', icon:'#D97706', border:'#FDE68A', text:'#92400E' },
-  red:    { bg:'#FEF2F2', icon:'#DC2626', border:'#FECACA', text:'#991B1B' },
-  slate:  { bg:'#F8FAFC', icon:'#475569', border:'#E2E8F0', text:'#334155' },
-  teal:   { bg:'#F0FDFA', icon:'#0F766E', border:'#99F6E4', text:'#0F766E' },
+  blue:   { bg:'#EFF6FF', icon:'#2563EB', border:'#BFDBFE' },
+  purple: { bg:'#FAF5FF', icon:'#7C3AED', border:'#DDD6FE' },
+  green:  { bg:'#F0FDF4', icon:'#16A34A', border:'#BBF7D0' },
+  indigo: { bg:'#EFF6FF', icon:'#2563EB', border:'#BFDBFE' },
+  yellow: { bg:'#FFFBEB', icon:'#D97706', border:'#FDE68A' },
+  red:    { bg:'#FEF2F2', icon:'#DC2626', border:'#FECACA' },
+  slate:  { bg:'#F8FAFC', icon:'#475569', border:'#E2E8F0' },
+  teal:   { bg:'#F0FDFA', icon:'#0F766E', border:'#99F6E4' },
 };
 
-/* ── KPI Card — clean flat enterprise style ─────────────────── */
+/* ── Initials helper ─────────────────────────────────────────── */
+function initials(first, last) {
+  return `${(first||'')[0]||''}${(last||'')[0]||''}`.toUpperCase();
+}
+
+/* ── KPI Card ────────────────────────────────────────────────── */
 function KpiCard({ icon: Icon, label, value, sub, color = 'indigo', onClick, urgent }) {
   const t = KPI_THEMES[color] || KPI_THEMES.indigo;
   return (
@@ -52,10 +57,16 @@ function KpiCard({ icon: Icon, label, value, sub, color = 'indigo', onClick, urg
             </span>
           )}
         </div>
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0
-                        border transition-colors duration-150"
-          style={{ background: t.bg, borderColor: t.border }}>
-          <Icon className="w-4 h-4" style={{ color: t.icon }} />
+        {/* Fernly-style icon + arrow button */}
+        <div className="flex flex-col items-end gap-2">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
+            style={{ background: t.bg, borderColor: t.border }}>
+            <Icon className="w-3.5 h-3.5" style={{ color: t.icon }} />
+          </div>
+          <span className="w-6 h-6 rounded-full border border-gray-200 flex items-center justify-center
+                           group-hover:bg-slate-900 group-hover:border-slate-900 transition-all duration-200">
+            <ArrowUpRight className="w-3 h-3 text-slate-400 group-hover:text-white transition-colors" />
+          </span>
         </div>
       </div>
     </button>
@@ -227,14 +238,14 @@ export default function Dashboard() {
       {/* ── Page header ──────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
             {getGreeting()}, {user.firstName}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
             {new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' })}
-            {isAdmin    && ' · Full system view'}
-            {isManager  && ' · Team overview'}
-            {isProducer && ` · ${taskStats?.pending || 0} pending tasks`}
+            {isAdmin    && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Admin</span>}
+            {isManager  && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Manager</span>}
+            {isProducer && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{taskStats?.pending || 0} pending tasks</span>}
           </p>
         </div>
         {(isAdmin || isManager) && (
@@ -402,15 +413,25 @@ export default function Dashboard() {
             <ul className="divide-y divide-[#EDF1F7]">
               {recentActivities.map((a, i) => {
                 const { icon: Icon, bg, c } = ACT_ICONS[a.type] || DEF_ACT;
+                const name = a.performedBy ? `${a.performedBy.firstName||''} ${a.performedBy.lastName||''}`.trim() : '';
+                const ini  = initials(a.performedBy?.firstName, a.performedBy?.lastName);
                 return (
-                  <li key={i} className="flex items-start gap-3 px-4 py-2.5 hover:bg-[#F7F8FC] transition-colors">
-                    <div className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${bg}`}>
-                      <Icon className={`w-3.5 h-3.5 ${c}`} />
+                  <li key={i} className="flex items-start gap-3 px-4 py-3 hover:bg-[#F7F8FC] transition-colors">
+                    {/* Avatar with activity type dot */}
+                    <div className="relative shrink-0 mt-0.5">
+                      <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-600">
+                        {ini || '?'}
+                      </div>
+                      <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${bg}`}>
+                        <Icon className={`w-2 h-2 ${c}`} />
+                      </div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-slate-700 leading-snug line-clamp-1">{a.description}</p>
+                      <p className="text-sm text-slate-700 leading-snug line-clamp-2">{a.description}</p>
                       <p className="text-[0.6875rem] text-slate-400 mt-0.5">
-                        {a.performedBy?.firstName} {a.performedBy?.lastName} · {timeAgo(a.createdAt)}
+                        {name && <span className="font-medium text-slate-500">{name}</span>}
+                        {name && ' · '}
+                        {timeAgo(a.createdAt)}
                       </p>
                     </div>
                   </li>
