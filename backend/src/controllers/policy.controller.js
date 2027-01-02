@@ -13,6 +13,28 @@ import { paginateResults } from '../utils/pagination.js';
 import { ids } from '../utils/idGenerator.js';
 import logActivity from '../utils/activityLogger.js';
 
+/**
+ * Recompute client lifecycle status after a policy event.
+ * Mirrors the same logic in renewal.controller.js.
+ */
+async function syncClientStatus(clientId) {
+  const activePolicies = await Policy.countDocuments({
+    clientId,
+    policyStatus: { $in: ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending'] },
+  });
+  if (activePolicies > 0) {
+    await Client.findByIdAndUpdate(clientId, { clientStatus: 'Active' });
+    return;
+  }
+  const cancelledOnly = await Policy.countDocuments({ clientId, policyStatus: 'Cancelled' });
+  const otherEnded    = await Policy.countDocuments({ clientId, policyStatus: { $in: ['Expired', 'Not Taken Up', 'Renewed'] } });
+  if (cancelledOnly > 0 && otherEnded === 0) {
+    await Client.findByIdAndUpdate(clientId, { clientStatus: 'Cancelled' });
+  } else {
+    await Client.findByIdAndUpdate(clientId, { clientStatus: 'Lapsed' });
+  }
+}
+
 export const createPolicyValidation = [
   body('clientId').isMongoId().withMessage('A valid client ID is required'),
   body('leadId').optional().isMongoId(),
@@ -299,6 +321,15 @@ export const cancelPolicy = asyncHandler(async (req, res) => {
   policy.policyStatus = 'Cancelled';
   policy.notes = `${policy.notes || ''}\n[Cancelled: ${cancellationReason || 'No reason provided'}]`.trim();
   await policy.save();
+
+  // Cancel any active renewal for this policy
+  await Renewal.updateMany(
+    { originalPolicyId: policy._id, status: { $in: ['Pending', 'In Progress'] } },
+    { $set: { status: 'Cancelled', cancellationReason: cancellationReason || 'Policy cancelled' } }
+  );
+
+  // Sync client lifecycle status
+  if (policy.clientId) await syncClientStatus(policy.clientId);
 
   await logActivity({
     type:        'update',

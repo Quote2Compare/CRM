@@ -250,8 +250,10 @@ export default function ClientProfile() {
               <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
             </a>
           )}
-          {/* Register Policy — visible to Manager only */}
-          {user?.role === 'manager' && (
+          {/* Register Policy — only if no active/renewed policy exists */}
+          {user?.role === 'manager' && !related.policies.some((p) =>
+            ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending', 'Renewed'].includes(p.policyStatus)
+          ) && (
             <button onClick={() => navigate(`/policies/register?clientId=${id}`)} className="btn-primary">
               <Plus className="w-4 h-4" /> Register Policy
             </button>
@@ -386,17 +388,22 @@ export default function ClientProfile() {
 
           {tab === 'Policies' && (
             <div>
-              {/* Register New Policy — Manager only */}
-              {user?.role === 'manager' && (
-                <div className="mb-4">
-                  <button
-                    onClick={() => navigate(`/policies/register?clientId=${id}`)}
-                    className="btn-primary"
-                  >
-                    <Plus className="w-4 h-4" /> Register New Policy
-                  </button>
-                </div>
-              )}
+              {/* Register New Policy — only show if no active/renewed policy exists yet */}
+              {user?.role === 'manager' && (() => {
+                const hasActivePolicy = related.policies.some((p) =>
+                  ['Active', 'Expiring Soon', 'Renewal Pending', 'Policy Issuance Pending', 'Renewed'].includes(p.policyStatus)
+                );
+                return !hasActivePolicy ? (
+                  <div className="mb-4">
+                    <button
+                      onClick={() => navigate(`/policies/register?clientId=${id}`)}
+                      className="btn-primary"
+                    >
+                      <Plus className="w-4 h-4" /> Register New Policy
+                    </button>
+                  </div>
+                ) : null;
+              })()}
               {related.policies.length ? (
                 <table className="table-base">
                   <thead><tr><th>Policy #</th><th>Insurer</th><th>Type</th><th>Bill</th><th>Status</th><th>Effective</th><th>Expiry</th><th></th></tr></thead>

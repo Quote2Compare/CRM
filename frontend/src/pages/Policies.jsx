@@ -9,7 +9,7 @@ import { useToast } from '../components/Toast.jsx';
 
 const POLICY_STATUSES = [
   'Draft','Policy Issuance Pending','Active','Expiring Soon',
-  'Renewal Pending','Cancelled','Expired','Not Taken Up',
+  'Renewal Pending','Renewed','Cancelled','Expired','Not Taken Up',
 ];
 
 function formatClientName(firstName, lastName) {
