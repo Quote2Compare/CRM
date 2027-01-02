@@ -291,7 +291,7 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
 export const runRenewalMigration = asyncHandler(async (req, res) => {
   const results = { renewed: 0, cancelled: 0, lapsed: 0, clientsSynced: 0, errors: [] };
 
-  // 1. Renewals with status Done → original policy should be Renewed
+  // 1. Renewals with status Done → original policy = Renewed
   const doneRenewals = await Renewal.find({ status: 'Done' }).select('originalPolicyId clientId');
   for (const r of doneRenewals) {
     try {
@@ -301,12 +301,29 @@ export const runRenewalMigration = asyncHandler(async (req, res) => {
         { new: true }
       );
       if (updated) results.renewed++;
-    } catch (e) {
-      results.errors.push(`Renewal ${r._id}: ${e.message}`);
-    }
+    } catch (e) { results.errors.push(`Done renewal ${r._id}: ${e.message}`); }
   }
 
-  // 2. Renewals with status Cancelled → original policy should be Cancelled
+  // 2. Policies that are Expired AND have ANY renewal record (processed via old code)
+  //    These were renewed before we had the Renewed status — fix them now
+  const expiredPoliciesWithRenewals = await Renewal.find({
+    status: { $in: ['Pending', 'In Progress'] },
+  }).select('originalPolicyId clientId');
+
+  for (const r of expiredPoliciesWithRenewals) {
+    try {
+      const policy = await Policy.findById(r.originalPolicyId);
+      if (policy && policy.policyStatus === 'Expired') {
+        // Policy expired naturally via old code path — mark it Renewed
+        await Policy.findByIdAndUpdate(r.originalPolicyId, { policyStatus: 'Renewed' });
+        // Also mark the renewal Done
+        await Renewal.findByIdAndUpdate(r._id, { status: 'Done' });
+        results.renewed++;
+      }
+    } catch (e) { results.errors.push(`Expired policy fix ${r._id}: ${e.message}`); }
+  }
+
+  // 3. Renewals with status Cancelled → original policy = Cancelled
   const cancelledRenewals = await Renewal.find({ status: 'Cancelled' }).select('originalPolicyId clientId');
   for (const r of cancelledRenewals) {
     try {
@@ -316,12 +333,10 @@ export const runRenewalMigration = asyncHandler(async (req, res) => {
         { new: true }
       );
       if (updated) results.cancelled++;
-    } catch (e) {
-      results.errors.push(`Renewal ${r._id}: ${e.message}`);
-    }
+    } catch (e) { results.errors.push(`Cancelled renewal ${r._id}: ${e.message}`); }
   }
 
-  // 3. Renewals with status Lapsed → original policy should be Expired
+  // 4. Renewals with status Lapsed → original policy = Expired
   const lapsedRenewals = await Renewal.find({ status: 'Lapsed' }).select('originalPolicyId clientId');
   for (const r of lapsedRenewals) {
     try {
@@ -331,24 +346,17 @@ export const runRenewalMigration = asyncHandler(async (req, res) => {
         { new: true }
       );
       if (updated) results.lapsed++;
-    } catch (e) {
-      results.errors.push(`Renewal ${r._id}: ${e.message}`);
-    }
+    } catch (e) { results.errors.push(`Lapsed renewal ${r._id}: ${e.message}`); }
   }
 
-  // 4. Re-sync all client statuses from their current policy states
+  // 5. Re-sync all client statuses from current policy states
   const allClientIds = await Policy.distinct('clientId');
   for (const clientId of allClientIds) {
     try {
       await syncClientStatus(clientId);
       results.clientsSynced++;
-    } catch (e) {
-      results.errors.push(`Client ${clientId}: ${e.message}`);
-    }
+    } catch (e) { results.errors.push(`Client ${clientId}: ${e.message}`); }
   }
 
-  res.json({
-    message: 'Migration complete',
-    results,
-  });
+  res.json({ message: 'Migration complete', results });
 });
