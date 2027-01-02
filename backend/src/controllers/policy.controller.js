@@ -54,11 +54,11 @@ export const listPolicies = asyncHandler(async (req, res) => {
   const skip  = (page - 1) * limit;
   const filter = { ...policyScopeFilter(req) };
 
-  // When a specific status is requested show exactly that; otherwise hide terminal statuses
+  // When a specific status is requested show exactly that; otherwise hide only truly terminal statuses
   if (req.query.policyStatus) {
     filter.policyStatus = req.query.policyStatus;
   } else {
-    filter.policyStatus = { $nin: ['Cancelled', 'Expired', 'Not Taken Up'] };
+    filter.policyStatus = { $nin: ['Cancelled', 'Not Taken Up'] };
   }
   if (req.query.clientId)     filter.clientId     = req.query.clientId;
   if (req.query.producerId)   filter.producerId   = req.query.producerId;
