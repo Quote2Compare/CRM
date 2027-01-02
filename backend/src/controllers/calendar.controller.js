@@ -76,11 +76,10 @@ export const getCalendarFeed = asyncHandler(async (req, res) => {
 
   // 2. Tasks with due dates (exclude Completed & Cancelled)
   const taskFilter = {
+    $or: [{ assignedTo: userId }, { createdBy: userId }],
     dueDate: { $gte: from, $lte: to },
     status:  { $nin: ['Completed', 'Cancelled'] },
   };
-  if (userRole === 'producer') taskFilter.assignedTo = userId;
-  else if (userRole === 'manager') taskFilter.$or = [{ assignedTo: userId }, { createdBy: userId }];
 
   const tasks = await Task.find(taskFilter)
     .populate('assignedTo', 'firstName lastName')
@@ -310,7 +309,7 @@ export const getTodaySummary = asyncHandler(async (req, res) => {
 
     // Pending tasks due this week
     Task.find({
-      ...(userRole === 'producer' ? { assignedTo: userId } : {}),
+      $or: [{ assignedTo: userId }, { createdBy: userId }],
       dueDate: { $gte: today, $lte: weekEnd },
       status:  { $nin: ['Completed', 'Cancelled'] },
     }).populate('assignedTo', 'firstName lastName').sort({ dueDate: 1 }).limit(10).lean(),

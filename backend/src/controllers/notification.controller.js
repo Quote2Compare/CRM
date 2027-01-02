@@ -54,7 +54,7 @@ export const getNotifications = asyncHandler(async (req, res) => {
       .populate('originalPolicyId', 'policyNumber policyId insuranceCategory')
       .select('renewalNumber expiryDate status clientId originalPolicyId'),
 
-    Task.find({ ...(isProducer ? { assignedTo: uid } : {}), status: { $in: ['Pending', 'In Progress'] }, dueDate: { $lt: now } })
+    Task.find({ $or: [{ assignedTo: uid }, { createdBy: uid }], status: { $in: ['Pending', 'In Progress'] }, dueDate: { $lt: now } })
       .sort({ dueDate: 1 }).limit(10)
       .select('title dueDate priority status taskType'),
 

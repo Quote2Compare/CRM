@@ -23,8 +23,7 @@ export const createTaskValidation = [
 ];
 
 function taskScopeFilter(req) {
-  if (req.user.role === 'admin' || req.user.role === 'manager') return {};
-  // Producers see tasks assigned to them or created by them
+  // Everyone sees only tasks they created or are assigned to — regardless of role
   return { $or: [{ assignedTo: req.user._id }, { createdBy: req.user._id }] };
 }
 
