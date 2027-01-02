@@ -11,6 +11,7 @@ import {
   getRenewalStats,
   updateRenewal,
   runRenewalMigration,
+  debugPolicies,
 } from '../controllers/renewal.controller.js';
 
 const router = Router();
@@ -19,6 +20,7 @@ router.use(protect);
 
 router.get('/', listRenewals);
 router.get('/stats', getRenewalStats);
+router.get('/debug-policies', authorize('admin', 'manager'), debugPolicies);
 router.post('/migrate', authorize('admin', 'manager'), runRenewalMigration);
 router.get('/:id', getRenewal);
 router.post('/', [body('policyId').isMongoId().withMessage('Policy ID is required'), body('notes').optional().isString()], validate, createRenewal);

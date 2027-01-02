@@ -360,3 +360,25 @@ export const runRenewalMigration = asyncHandler(async (req, res) => {
 
   res.json({ message: 'Migration complete', results });
 });
+
+// GET /renewals/debug-policies — temporary: show all policies with their renewal records
+export const debugPolicies = asyncHandler(async (req, res) => {
+  const policies = await Policy.find({}).select('policyNumber policyId policyStatus clientId effectiveDate expiryDate').lean();
+  const renewals = await Renewal.find({}).select('originalPolicyId status renewalNumber').lean();
+
+  const result = policies.map((p) => ({
+    policyId: p.policyId,
+    policyNumber: p.policyNumber,
+    policyStatus: p.policyStatus,
+    effectiveDate: p.effectiveDate,
+    expiryDate: p.expiryDate,
+    _id: p._id,
+    renewals: renewals.filter((r) => r.originalPolicyId?.toString() === p._id.toString()).map((r) => ({
+      renewalId: r._id,
+      renewalNumber: r.renewalNumber,
+      status: r.status,
+    })),
+  }));
+
+  res.json({ policies: result });
+});
