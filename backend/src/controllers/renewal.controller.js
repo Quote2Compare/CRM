@@ -59,7 +59,13 @@ export const listRenewals = asyncHandler(async (req, res) => {
   const skip = (page - 1) * limit;
   const filter = { ...renewalScopeFilter(req) };
 
-  if (req.query.status) filter.status = req.query.status;
+  // By default exclude terminal statuses — only show them when explicitly requested via ?status=
+  if (req.query.status) {
+    filter.status = req.query.status;
+  } else if (req.query.upcoming !== 'true') {
+    // Default view: hide Done, Lapsed, Cancelled (they clutter the active pipeline)
+    filter.status = { $nin: ['Done', 'Lapsed', 'Cancelled'] };
+  }
   if (req.query.policyId) filter.originalPolicyId = req.query.policyId;
   if (req.query.clientId) filter.clientId = req.query.clientId;
 
@@ -274,4 +280,25 @@ export const updateRenewal = asyncHandler(async (req, res) => {
   }
 
   res.json({ renewal, message: 'Renewal updated' });
+});
+
+// GET /renewals/stats — upcoming renewals pipeline counts
+export const getRenewalStats = asyncHandler(async (req, res) => {
+  const filter = renewalScopeFilter(req);
+  const now = new Date();
+  const upcoming7  = new Date(now.getTime() +  7 * 24 * 60 * 60 * 1000);
+  const upcoming30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const upcoming90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+
+  const activeFilter = { ...filter, status: { $in: ['Pending', 'In Progress'] } };
+
+  const [pending, expiring7, expiring30, expiring90, inProgress] = await Promise.all([
+    Renewal.countDocuments(activeFilter),
+    Renewal.countDocuments({ ...activeFilter, expiryDate: { $gte: now, $lte: upcoming7 } }),
+    Renewal.countDocuments({ ...activeFilter, expiryDate: { $gte: now, $lte: upcoming30 } }),
+    Renewal.countDocuments({ ...activeFilter, expiryDate: { $gte: now, $lte: upcoming90 } }),
+    Renewal.countDocuments({ ...filter, status: 'In Progress' }),
+  ]);
+
+  res.json({ pending, expiring7, expiring30, expiring90, inProgress });
 });

@@ -54,7 +54,12 @@ export const listClients = asyncHandler(async (req, res) => {
   const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
   const skip = (page - 1) * limit;
 
-  const filter = { ...clientScopeFilter(req), isActive: { $ne: false } };
+  // Exclude cancelled/lapsed clients — they live in the Cancelled & Lapsed page
+  const filter = {
+    ...clientScopeFilter(req),
+    isActive: { $ne: false },
+    clientStatus: { $nin: ['Cancelled', 'Lapsed'] },
+  };
 
   if (req.query.search) {
     const term = req.query.search.trim();

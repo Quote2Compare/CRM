@@ -435,7 +435,7 @@ export default function Renewals() {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard label="Active Renewals" value={stats.pending} color="indigo" sub="Pending + In Progress" />
-          <StatCard label="Expiring in 7 days" value={stats.expiring30 !== undefined ? (stats.expiring7 ?? '—') : '—'} color="red" sub="Immediate action needed" />
+          <StatCard label="Expiring in 7 days" value={stats.expiring7 ?? 0} color="red" sub="Immediate action needed" />
           <StatCard label="Expiring in 30 days" value={stats.expiring30} color="amber" sub="Within next 30 days" />
           <StatCard label="In Progress" value={stats.inProgress} color="emerald" sub="Renewal underway" />
         </div>
