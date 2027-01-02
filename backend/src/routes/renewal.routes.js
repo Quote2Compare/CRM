@@ -33,6 +33,7 @@ router.post('/:id/process', [
 router.patch('/:id', [
   body('reminderSent').optional().isBoolean(),
   body('questionnaireSent').optional().isBoolean(),
+  body('documentSent').optional().isBoolean(),
   body('notes').optional().isString(),
   body('cancellationReason').optional().isString(),
   body('lapseReason').optional().isString(),

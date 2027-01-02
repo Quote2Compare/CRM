@@ -82,7 +82,7 @@ function ReminderButton({ renewal, onUpdate }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const bothDone = renewal.reminderSent && renewal.questionnaireSent;
+  const bothDone = renewal.reminderSent && renewal.questionnaireSent && renewal.documentSent;
   const isTerminal = ['Renewed', 'Done', 'Lapsed', 'Cancelled'].includes(renewal.status);
 
   const handleAction = async (field) => {
@@ -103,7 +103,8 @@ function ReminderButton({ renewal, onUpdate }) {
       <div className="flex items-center gap-1.5 text-xs text-slate-400">
         {renewal.reminderSent    && <span className="text-emerald-600 flex items-center gap-1"><Check className="w-3 h-3" /> Reminder</span>}
         {renewal.questionnaireSent && <span className="text-emerald-600 flex items-center gap-1"><Check className="w-3 h-3" /> Questionnaire</span>}
-        {!renewal.reminderSent && !renewal.questionnaireSent && '—'}
+        {renewal.documentSent      && <span className="text-emerald-600 flex items-center gap-1"><Check className="w-3 h-3" /> Document</span>}
+        {!renewal.reminderSent && !renewal.questionnaireSent && !renewal.documentSent && '—'}
       </div>
     );
   }
@@ -158,14 +159,32 @@ function ReminderButton({ renewal, onUpdate }) {
             {renewal.questionnaireSent && <Check className="w-4 h-4 text-emerald-500 shrink-0" />}
             {saving === 'questionnaireSent' && <span className="text-xs text-slate-400">…</span>}
           </button>
+          {/* Document Sent */}
+          <button
+            disabled={!!renewal.documentSent || saving === 'documentSent'}
+            onClick={() => handleAction('documentSent')}
+            className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-left transition-colors border-t border-slate-100 ${
+              renewal.documentSent
+                ? 'bg-emerald-50 text-emerald-700 cursor-default'
+                : 'hover:bg-indigo-50 text-slate-700'
+            }`}
+          >
+            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            <span className="flex-1">Document Sent</span>
+            {renewal.documentSent && <Check className="w-4 h-4 text-emerald-500 shrink-0" />}
+            {saving === 'documentSent' && <span className="text-xs text-slate-400">…</span>}
+          </button>
           {/* Sent timestamps */}
-          {(renewal.reminderSentAt || renewal.questionnaireSentAt) && (
+          {(renewal.reminderSentAt || renewal.questionnaireSentAt || renewal.documentSentAt) && (
             <div className="px-3 py-2 border-t border-slate-100 space-y-0.5">
               {renewal.reminderSentAt && (
                 <p className="text-xs text-slate-400">Reminder: {new Date(renewal.reminderSentAt).toLocaleDateString()}</p>
               )}
               {renewal.questionnaireSentAt && (
                 <p className="text-xs text-slate-400">Questionnaire: {new Date(renewal.questionnaireSentAt).toLocaleDateString()}</p>
+              )}
+              {renewal.documentSentAt && (
+                <p className="text-xs text-slate-400">Document: {new Date(renewal.documentSentAt).toLocaleDateString()}</p>
               )}
             </div>
           )}

@@ -31,6 +31,8 @@ const renewalSchema = new Schema(
     reminderSentAt: { type: Date, default: null },
     questionnaireSent: { type: Boolean, default: false },
     questionnaireSentAt: { type: Date, default: null },
+    documentSent: { type: Boolean, default: false },
+    documentSentAt: { type: Date, default: null },
     // Populated when renewal is processed
     newEffectiveDate: { type: Date, default: null },
     newExpiryDate: { type: Date, default: null },

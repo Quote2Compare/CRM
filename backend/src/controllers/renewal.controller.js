@@ -241,9 +241,13 @@ export const updateRenewal = asyncHandler(async (req, res) => {
     renewal.questionnaireSent   = true;
     renewal.questionnaireSentAt = new Date();
   }
+  if (req.body.documentSent === true && !renewal.documentSent) {
+    renewal.documentSent   = true;
+    renewal.documentSentAt = new Date();
+  }
 
-  // Auto-advance status: any reminder action moves Pending → In Progress
-  if ((renewal.reminderSent || renewal.questionnaireSent) && renewal.status === 'Pending') {
+  // Auto-advance status: any action moves Pending → In Progress
+  if ((renewal.reminderSent || renewal.questionnaireSent || renewal.documentSent) && renewal.status === 'Pending') {
     renewal.status = 'In Progress';
   }
 
