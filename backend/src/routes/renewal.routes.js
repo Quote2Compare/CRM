@@ -28,6 +28,7 @@ router.post('/:id/process', [
   body('newPolicyId').optional().isMongoId(),
   body('newEffectiveDate').optional().isISO8601(),
   body('newExpiryDate').optional().isISO8601(),
+  body('newPolicyNumber').optional().isString(),
 ], validate, processRenewal);
 router.patch('/:id', [
   body('reminderSent').optional().isBoolean(),

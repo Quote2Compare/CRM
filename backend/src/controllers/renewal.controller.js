@@ -164,7 +164,7 @@ export const createRenewal = asyncHandler(async (req, res) => {
 // POST /renewals/:id/process — mark renewal as done and create a new policy term
 // Body: { newPolicyId?, newEffectiveDate?, newExpiryDate? }
 export const processRenewal = asyncHandler(async (req, res) => {
-  const { newPolicyId, newEffectiveDate, newExpiryDate } = req.body;
+  const { newPolicyId, newEffectiveDate, newExpiryDate, newPolicyNumber } = req.body;
   const renewal = await Renewal.findById(req.params.id);
   if (!renewal) throw notFoundErr('Renewal not found');
 
@@ -191,8 +191,9 @@ export const processRenewal = asyncHandler(async (req, res) => {
   if (originalPolicy) {
     originalPolicy.policyStatus = 'Renewed';
     originalPolicy.nextPolicyId = newPolicyId || null;
-    if (newEffectiveDate) originalPolicy.effectiveDate = new Date(newEffectiveDate);
-    if (newExpiryDate)    originalPolicy.expiryDate    = new Date(newExpiryDate);
+    if (newEffectiveDate)  originalPolicy.effectiveDate = new Date(newEffectiveDate);
+    if (newExpiryDate)     originalPolicy.expiryDate    = new Date(newExpiryDate);
+    if (newPolicyNumber)   originalPolicy.policyNumber  = newPolicyNumber.trim();
     await originalPolicy.save();
   }
 

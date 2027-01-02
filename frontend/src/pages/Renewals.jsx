@@ -206,6 +206,7 @@ function ProcessRenewalDrawer({ renewal, onClose, onDone }) {
           newEffectiveDate: form.newEffectiveDate || undefined,
           newExpiryDate:    form.newExpiryDate    || undefined,
           newPolicyId:      validObjectId ? form.newPolicyId.trim() : undefined,
+          newPolicyNumber:  form.newPolicyNumber?.trim() || undefined,
         });
         toast.success('Policy renewed — status updated to Renewed');
       } else if (action === 'lapse') {
@@ -274,6 +275,16 @@ function ProcessRenewalDrawer({ renewal, onClose, onDone }) {
           {action === 'renew' && (
             <div className="space-y-4">
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">New Policy Period</p>
+              <div>
+                <label className="label">New Policy Number <span className="text-slate-400">(optional)</span></label>
+                <input
+                  type="text"
+                  value={form.newPolicyNumber || ''}
+                  onChange={(e) => setForm({ ...form, newPolicyNumber: e.target.value })}
+                  className="input"
+                  placeholder="e.g. POL-2027-00123"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className="label">New Effective Date</label><input type="date" value={form.newEffectiveDate} onChange={(e) => setForm({ ...form, newEffectiveDate: e.target.value })} className="input" /></div>
                 <div><label className="label">New Expiry Date</label><input type="date" value={form.newExpiryDate} onChange={(e) => setForm({ ...form, newExpiryDate: e.target.value })} className="input" /></div>
