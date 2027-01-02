@@ -30,6 +30,7 @@ import publicLeadRoutes from './routes/publicLead.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import leadSettingsRoutes from './routes/leadSettings.routes.js';
 import intakeRoutes from './routes/intake.routes.js';
+import calendarRoutes from './routes/calendar.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -83,6 +84,8 @@ app.use(`${v1}/notifications`, notificationRoutes);
 app.use(`${v1}/lead-settings`, leadSettingsRoutes);
 // Client intake questionnaire (public + protected)
 app.use(`${v1}`, intakeRoutes);
+// Calendar & Scheduling
+app.use(`${v1}/calendar`, calendarRoutes);
 
 // --- 404 & error handling ---
 app.use(notFound);

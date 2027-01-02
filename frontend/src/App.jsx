@@ -19,6 +19,7 @@ import PolicyProfile    from './pages/PolicyProfile.jsx';
 import PolicyRegistration from './pages/PolicyRegistration.jsx';
 import CancelledLapsedClients from './pages/CancelledLapsedClients.jsx';
 import Renewals         from './pages/Renewals.jsx';
+import Calendar         from './pages/Calendar.jsx';
 import Tasks            from './pages/Tasks.jsx';
 import Documents        from './pages/Documents.jsx';
 import EmailManagement  from './pages/EmailManagement.jsx';
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/policies/register"         element={<ProtectedRoute roles={['manager']}><PolicyRegistration /></ProtectedRoute>} />
         <Route path="/policies/register/:leadId" element={<ProtectedRoute roles={['manager']}><PolicyRegistration /></ProtectedRoute>} />
         <Route path="/renewals"      element={<Renewals />} />
+        <Route path="/calendar"      element={<Calendar />} />
         <Route path="/tasks"         element={<Tasks />} />
         <Route path="/documents"     element={<Documents />} />
         <Route path="/email/logs"    element={<EmailLogs />} />
