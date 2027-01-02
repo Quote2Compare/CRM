@@ -202,18 +202,23 @@ export const createLead = asyncHandler(async (req, res) => {
 
   // Resolve owner producer
   let ownerProducerId = null;
+  let resolvedAssignedProducer = null;
+
   if (req.user.role === 'producer') {
-    // Producer creates lead → they are always the owner
+    // Producer creates lead → they are both owner AND assigned producer
+    ownerProducerId          = req.user._id;
+    resolvedAssignedProducer = req.user._id;
+  } else {
+    // Admin/Manager creates lead
+    // Owner = the person who created the lead (admin/manager)
     ownerProducerId = req.user._id;
-  } else if (assignedProducer) {
-    // Admin/manager assigns to a specific producer
-    // Verify the assignee is actually a producer role
-    const assignee = await User.findById(assignedProducer).select('role _id');
-    if (assignee && assignee.role === 'producer') {
-      ownerProducerId = assignee._id;
-    } else {
-      // Admin assigned to themselves or a non-producer — treat as unassigned
-      ownerProducerId = null;
+
+    // Assigned Producer = whoever admin assigns to (must be a producer)
+    if (assignedProducer) {
+      const assignee = await User.findById(assignedProducer).select('role _id');
+      if (assignee && assignee.role === 'producer') {
+        resolvedAssignedProducer = assignee._id;
+      }
     }
   }
 
@@ -249,7 +254,7 @@ export const createLead = asyncHandler(async (req, res) => {
     priority: priority || 'Medium',
     leadStatus: leadStatus || 'New',
     nextFollowUpDate: nextFollowUpDate || null,
-    assignedProducer: ownerProducerId,
+    assignedProducer: resolvedAssignedProducer,
     createdBy: req.user._id,
     ownerProducerId,
     notes: notes || '',
@@ -316,10 +321,10 @@ export const updateLead = asyncHandler(async (req, res) => {
     if (req.body[f] !== undefined) lead[f] = req.body[f];
   }
 
-  // Assignment — admin/manager can reassign
+  // Assignment — admin/manager can reassign the producer, but owner stays unchanged
   if (req.body.assignedProducer !== undefined && req.user.role !== 'producer') {
     lead.assignedProducer = req.body.assignedProducer;
-    lead.ownerProducerId  = req.body.assignedProducer;
+    // ownerProducerId is NOT updated — owner is whoever created the lead
   }
 
   lead.activities.push({

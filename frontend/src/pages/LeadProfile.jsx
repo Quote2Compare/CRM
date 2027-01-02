@@ -218,6 +218,7 @@ export default function LeadProfile() {
                 ['Priority', lead.priority], ['Status', lead.leadStatus],
                 ['Follow-up Date', lead.nextFollowUpDate ? new Date(lead.nextFollowUpDate).toLocaleDateString() : '—'],
                 ['Assigned Producer', lead.assignedProducer ? `${lead.assignedProducer.firstName} ${lead.assignedProducer.lastName}` : '—'],
+                ['Owner', lead.ownerProducerId ? `${lead.ownerProducerId.firstName} ${lead.ownerProducerId.lastName}` : (lead.createdBy ? `${lead.createdBy.firstName} ${lead.createdBy.lastName}` : '—')],
                 ['Created', new Date(lead.createdAt).toLocaleDateString()],
                 ...(lead.wonAt ? [['Won At', new Date(lead.wonAt).toLocaleDateString()]] : []),
                 ...(lead.lostAt ? [['Lost At', new Date(lead.lostAt).toLocaleDateString()]] : []),

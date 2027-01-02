@@ -172,14 +172,13 @@ export default function Leads() {
 
   /* ── Resolve display owner ───────────────────────────── */
   const getOwnerDisplay = (l) => {
-    // Producer-created lead: show assigned producer as owner
-    if (l.assignedProducer) {
-      return `${l.assignedProducer.firstName} ${l.assignedProducer.lastName}`;
+    // Owner = ownerProducerId (whoever created/owns the lead)
+    if (l.ownerProducerId) {
+      return `${l.ownerProducerId.firstName} ${l.ownerProducerId.lastName}`;
     }
-    // Admin-created, unassigned: show createdBy
+    // Fallback to createdBy
     if (l.createdBy) {
-      const role = l.createdBy.role ? ` (${l.createdBy.role})` : '';
-      return `${l.createdBy.firstName} ${l.createdBy.lastName}${role}`;
+      return `${l.createdBy.firstName} ${l.createdBy.lastName}`;
     }
     return '—';
   };
