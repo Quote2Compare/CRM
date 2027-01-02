@@ -380,6 +380,9 @@ export default function Renewals() {
       toast.error(err.response?.data?.message || 'Migration failed');
     } finally { setMigrating(false); }
   };
+
+  // Load producers list for admin/manager filter
+  useEffect(() => {
     if (user?.role === 'admin' || user?.role === 'manager') {
       api.get('/users', { params: { role: 'producer', limit: 100 } })
         .then((r) => setProducers(r.data.data || []))
