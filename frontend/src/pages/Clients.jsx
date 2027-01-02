@@ -167,8 +167,8 @@ export default function Clients() {
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
-                        {/* Only Manager can register a policy */}
-                        {user.role === 'manager' && (
+                        {/* Only Manager can register a policy — only when client has no policies yet */}
+                        {user.role === 'manager' && c.policyCount === 0 && (
                           <button
                             onClick={() => navigate(`/policies/register?clientId=${c._id}`)}
                             title="Register Policy"

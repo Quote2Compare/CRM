@@ -84,7 +84,21 @@ export const listClients = asyncHandler(async (req, res) => {
     Client.countDocuments(filter),
   ]);
 
-  res.json(paginateResults(clients, total, page, limit));
+  // Attach policy count per client so frontend can show/hide Add Policy button
+  const clientIds = clients.map((c) => c._id);
+  const policyCounts = await Policy.aggregate([
+    { $match: { clientId: { $in: clientIds } } },
+    { $group: { _id: '$clientId', count: { $sum: 1 } } },
+  ]);
+  const policyCountMap = {};
+  for (const p of policyCounts) policyCountMap[p._id.toString()] = p.count;
+
+  const clientsWithCount = clients.map((c) => ({
+    ...c.toObject(),
+    policyCount: policyCountMap[c._id.toString()] || 0,
+  }));
+
+  res.json(paginateResults(clientsWithCount, total, page, limit));
 });
 
 // GET /clients/:id — full profile with related data
