@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, Target, FileText, RefreshCw, CheckSquare,
@@ -14,11 +14,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { Card, Spinner } from '../components/ui.jsx';
 
-/* ── Chart colors — professional, not neon ─────────────────── */
+/* ── Chart colors ───────────────────────────────────────────── */
 const CHART_COLORS = ['#2563EB','#7C3AED','#059669','#D97706','#DC2626','#0284C7','#9333EA','#0891B2'];
 const MONTH_NAMES  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-/* ── KPI themes — subdued, enterprise ──────────────────────── */
 const KPI_THEMES = {
   blue:   { bg:'#EFF6FF', icon:'#2563EB', border:'#BFDBFE', text:'#1D4ED8' },
   purple: { bg:'#FAF5FF', icon:'#7C3AED', border:'#DDD6FE', text:'#6D28D9' },
@@ -30,41 +28,22 @@ const KPI_THEMES = {
   teal:   { bg:'#F0FDFA', icon:'#0F766E', border:'#99F6E4', text:'#0F766E' },
 };
 
-/* ── Animated counter ───────────────────────────────────────── */
-function AnimatedCounter({ value, duration = 600 }) {
-  const [display, setDisplay] = useState(0);
-  const rafRef = useRef(null);
-  useEffect(() => {
-    if (value == null || isNaN(Number(value))) return;
-    const target = Number(value);
-    const start  = Date.now();
-    const tick = () => {
-      const p = Math.min((Date.now() - start) / duration, 1);
-      setDisplay(Math.round((1 - Math.pow(1 - p, 3)) * target));
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [value, duration]);
-  return <span>{display.toLocaleString()}</span>;
-}
-
 /* ── KPI Card — clean flat enterprise style ─────────────────── */
 function KpiCard({ icon: Icon, label, value, sub, color = 'indigo', onClick, urgent }) {
   const t = KPI_THEMES[color] || KPI_THEMES.indigo;
   return (
     <button
       onClick={onClick}
-      className="bg-white border border-[#E3E8EF] rounded-lg p-4 text-left w-full
-                 hover:border-[#C5CEDC] hover:shadow-sm transition-all duration-150 group"
+      className="bg-white border border-gray-200 rounded-xl p-4 text-left w-full
+                 hover:border-gray-300 hover:shadow-sm transition-all duration-150 group"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-slate-500 mb-2">
             {label}
           </p>
-          <p className="text-2xl font-bold text-slate-900 leading-none">
-            {value != null ? <AnimatedCounter value={value} /> : '—'}
+          <p className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
+            {value != null ? value.toLocaleString() : '—'}
           </p>
           {sub && <p className="text-[0.6875rem] text-slate-400 mt-1.5">{sub}</p>}
           {urgent && value > 0 && (
@@ -73,7 +52,7 @@ function KpiCard({ icon: Icon, label, value, sub, color = 'indigo', onClick, urg
             </span>
           )}
         </div>
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 flex-shrink-0
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0
                         border transition-colors duration-150"
           style={{ background: t.bg, borderColor: t.border }}>
           <Icon className="w-4 h-4" style={{ color: t.icon }} />

@@ -12,7 +12,7 @@
 
   body {
     @apply bg-slate-50 text-gray-800 font-sans antialiased;
-    background-color: #F4F5FB;
+    background-color: #F7F8FA;
   }
 
   * { @apply box-border; }
@@ -33,7 +33,7 @@
   /* ─── Layout shell ─────────────────────────────────────── */
   .app-shell {
     @apply flex h-screen overflow-hidden;
-    background-color: #F4F5FB;
+    background-color: #F7F8FA;
   }
 
   /* ─── Sidebar ──────────────────────────────────────────── */
@@ -105,7 +105,7 @@
   }
 
   .card:hover {
-    box-shadow: 0 4px 12px 0 rgba(79,70,229,.10);
+    box-shadow: 0 2px 8px 0 rgba(0,0,0,.08);
   }
 
   .card-body { @apply p-5; }
@@ -123,7 +123,7 @@
 
   .kpi-card:hover {
     @apply -translate-y-0.5;
-    box-shadow: 0 6px 16px 0 rgba(79,70,229,.14);
+    box-shadow: 0 4px 12px 0 rgba(0,0,0,.08);
   }
 
   .kpi-icon {
@@ -331,8 +331,7 @@
   .icon-soft-purple { @apply w-10 h-10 rounded-xl bg-purple-50  flex items-center justify-center text-purple-600; }
   .icon-soft-blue   { @apply w-10 h-10 rounded-xl bg-blue-50    flex items-center justify-center text-blue-600; }
 
-  /* ─── Decorative ───────────────────────────────────────── */
-  .blob { @apply absolute rounded-full opacity-30 pointer-events-none; }
+  /* ─── Decorative — removed ─────────────────────────────── */
 
   /* ─── Pagination ───────────────────────────────────────── */
   .pagination {
@@ -357,10 +356,9 @@
     border-top-color: #4F46E5;
   }
 
-  /* ─── Dashboard hero gradient ──────────────────────────── */
+  /* ─── Dashboard hero — solid, no glow ──────────────────── */
   .hero-gradient {
     background: linear-gradient(135deg, #2E2A7E 0%, #4F46E5 60%, #7C3AED 100%);
-    box-shadow: 0 4px 24px rgba(79,70,229,.25);
   }
 
   /* ─── Line clamp ───────────────────────────────────────── */
@@ -396,12 +394,8 @@
 }
 
 .fade-in            { animation: fadeIn 0.18s ease-out both; }
-.animate-slide-down { animation: slideDown 0.2s ease-out both; }
-.animate-slide-in-right { animation: slideInRight 0.25s ease-out both; }
-.animate-bounce-in  { animation: bounceIn 0.35s ease-out both; }
-.animate-count-up   { animation: countUp 0.4s ease-out both; }
+.animate-slide-down { animation: slideDown 0.18s ease-out both; }
+.animate-slide-in-right { animation: slideInRight 0.2s ease-out both; }
 
-@keyframes slideDown    { from { opacity:0; transform:translateY(-8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
-@keyframes slideInRight { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:translateX(0); } }
-@keyframes bounceIn     { 0% { transform:scale(.6); opacity:0; } 60% { transform:scale(1.1); opacity:1; } 100% { transform:scale(1); } }
-@keyframes countUp      { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideDown    { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideInRight { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:translateX(0); } }
