@@ -122,10 +122,12 @@ function ProcessRenewalDrawer({ renewal, onClose, onDone }) {
     setSaving(true);
     try {
       if (action === 'renew') {
+        // Only send newPolicyId if it looks like a valid MongoDB ObjectId (24 hex chars)
+        const validObjectId = /^[a-f\d]{24}$/i.test(form.newPolicyId.trim());
         await api.post(`/renewals/${renewal._id}/process`, {
           newEffectiveDate: form.newEffectiveDate || undefined,
           newExpiryDate:    form.newExpiryDate    || undefined,
-          newPolicyId:      form.newPolicyId      || undefined,
+          newPolicyId:      validObjectId ? form.newPolicyId.trim() : undefined,
         });
         toast.success('Policy renewed — client status updated to Renewed');
       } else if (action === 'lapse') {
@@ -246,14 +248,17 @@ function ProcessRenewalDrawer({ renewal, onClose, onDone }) {
                 </div>
               </div>
               <div>
-                <label className="label">Link New Policy ID <span className="text-slate-400">(optional)</span></label>
+                <label className="label">Link New Policy ID <span className="text-slate-400">(optional — leave blank if not yet created)</span></label>
                 <input
                   type="text"
                   value={form.newPolicyId}
                   onChange={(e) => setForm({ ...form, newPolicyId: e.target.value })}
                   className="input font-mono text-sm"
-                  placeholder="MongoDB ObjectId of the new policy"
+                  placeholder="Leave blank — fill only if new policy already exists in system"
                 />
+                {form.newPolicyId && !/^[a-f\d]{24}$/i.test(form.newPolicyId.trim()) && (
+                  <p className="text-xs text-amber-600 mt-1">This should be the system's internal Policy ID (24-character code), not the policy number. Leave blank if unsure.</p>
+                )}
               </div>
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-700">
                 <CheckCircle2 className="w-4 h-4 inline mr-1.5" />
