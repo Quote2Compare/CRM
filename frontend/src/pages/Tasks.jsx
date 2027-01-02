@@ -39,11 +39,25 @@ function daysUntil(date) {
   return d;
 }
 
-function formatDue(date) {
+function formatDue(task) {
+  // Completed — show green completed date instead of overdue
+  if (task.status === 'Completed') {
+    const dateStr = task.completedAt
+      ? new Date(task.completedAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })
+      : task.dueDate
+        ? new Date(task.dueDate).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })
+        : null;
+    if (!dateStr) return null;
+    return { label: `Completed ${dateStr}`, cls: 'text-emerald-600 font-semibold' };
+  }
+  // Cancelled — no due date indicator
+  if (task.status === 'Cancelled') return null;
+
+  const date = task.dueDate;
   if (!date) return null;
   const d = daysUntil(date);
-  if (d < 0)  return { label: `${Math.abs(d)}d overdue`, cls: 'text-red-600 font-semibold' };
-  if (d === 0) return { label: 'Due today',  cls: 'text-amber-600 font-semibold' };
+  if (d < 0)   return { label: `${Math.abs(d)}d overdue`, cls: 'text-red-600 font-semibold' };
+  if (d === 0) return { label: 'Due today',    cls: 'text-amber-600 font-semibold' };
   if (d === 1) return { label: 'Due tomorrow', cls: 'text-amber-500' };
   return { label: new Date(date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }), cls: 'text-slate-500' };
 }
@@ -80,7 +94,7 @@ function StatCard({ icon: Icon, label, value, color, sub }) {
 function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }) {
   const p    = PRIORITY_CFG[task.priority] || PRIORITY_CFG.Medium;
   const s    = STATUS_CFG[task.status] || STATUS_CFG.Pending;
-  const due  = formatDue(task.dueDate);
+  const due  = formatDue(task);
   const over = isOverdue(task);
 
   const uid            = currentUser._id?.toString() || currentUser._id;
@@ -208,7 +222,7 @@ function TaskCard({ task, currentUser, onComplete, onPending, onEdit, onDelete }
           {/* Due date */}
           {due && (
             <div className={`flex items-center gap-1 text-xs shrink-0 ${due.cls}`}>
-              <Calendar className="w-3 h-3" />
+              {task.status === 'Completed' ? <CheckCircle2 className="w-3 h-3" /> : <Calendar className="w-3 h-3" />}
               {due.label}
             </div>
           )}
