@@ -84,6 +84,9 @@ export const listClients = asyncHandler(async (req, res) => {
 
 // GET /clients/:id — full profile with related data
 export const getClient = asyncHandler(async (req, res) => {
+  // Guard against non-ObjectId path segments (e.g. static routes that weren't matched first)
+  if (!req.params.id.match(/^[a-f\d]{24}$/i)) throw notFoundErr('Client not found');
+
   const client = await Client.findById(req.params.id)
     .populate('ownerProducerId', 'firstName lastName email')
     .populate('createdBy', 'firstName lastName')
