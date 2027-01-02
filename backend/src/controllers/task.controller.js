@@ -149,13 +149,17 @@ export const deleteTask = asyncHandler(async (req, res) => {
 // GET /tasks/stats
 export const getTaskStats = asyncHandler(async (req, res) => {
   const filter = taskScopeFilter(req);
-  const [pending, inProgress, completed, overdue] = await Promise.all([
+  const now = new Date();
+  const [pending, inProgress, completed, overdue, cancelled] = await Promise.all([
     Task.countDocuments({ ...filter, status: 'Pending' }),
     Task.countDocuments({ ...filter, status: 'In Progress' }),
     Task.countDocuments({ ...filter, status: 'Completed' }),
-    Task.countDocuments({ ...filter, dueDate: { $lt: new Date() }, status: { $ne: 'Completed' } }),
+    Task.countDocuments({ ...filter, dueDate: { $lt: now }, status: { $nin: ['Completed', 'Cancelled'] } }),
+    Task.countDocuments({ ...filter, status: 'Cancelled' }),
   ]);
-  res.json({ pending, inProgress, completed, overdue });
+  // open = anything not yet completed/cancelled (pending + inProgress + overdue that aren't double-counted)
+  const open = await Task.countDocuments({ ...filter, status: { $nin: ['Completed', 'Cancelled'] } });
+  res.json({ pending, inProgress, completed, overdue, cancelled, open });
 });
 
 // GET /tasks/users — all active users for task assignment dropdown

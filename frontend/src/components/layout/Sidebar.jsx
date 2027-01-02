@@ -46,7 +46,7 @@ export default function Sidebar({ open, onClose }) {
 
   if (!user) return null;
 
-  const openCount   = (taskStats?.pending || 0) + (taskStats?.inProgress || 0);
+  const openCount   = taskStats?.open ?? ((taskStats?.pending || 0) + (taskStats?.inProgress || 0) + (taskStats?.overdue || 0));
   const totalCount  = openCount + (taskStats?.completed || 0);
   const sprintPct   = totalCount > 0 ? Math.round(((taskStats?.completed || 0) / totalCount) * 100) : 0;
 
