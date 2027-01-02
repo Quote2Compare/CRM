@@ -187,11 +187,13 @@ export const processRenewal = asyncHandler(async (req, res) => {
   await renewal.save();
 
   // Update the original policy
-  // Update the original policy — mark as Renewed (not Expired)
+  // Update the original policy — mark as Renewed (not Expired) and update dates
   const originalPolicy = await Policy.findById(renewal.originalPolicyId);
   if (originalPolicy) {
     originalPolicy.policyStatus = 'Renewed';
     originalPolicy.nextPolicyId = newPolicyId || null;
+    if (newEffectiveDate) originalPolicy.effectiveDate = new Date(newEffectiveDate);
+    if (newExpiryDate)    originalPolicy.expiryDate    = new Date(newExpiryDate);
     await originalPolicy.save();
   }
 
@@ -291,32 +293,31 @@ export const getRenewalStats = asyncHandler(async (req, res) => {
 export const runRenewalMigration = asyncHandler(async (req, res) => {
   const results = { renewed: 0, cancelled: 0, lapsed: 0, clientsSynced: 0, errors: [] };
 
-  // 1. Renewals with status Done → original policy = Renewed
-  const doneRenewals = await Renewal.find({ status: 'Done' }).select('originalPolicyId clientId');
+  // 1. Renewals with status Done → original policy = Renewed + update dates if stored
+  const doneRenewals = await Renewal.find({ status: 'Done' }).select('originalPolicyId clientId newEffectiveDate newExpiryDate');
   for (const r of doneRenewals) {
     try {
-      const updated = await Policy.findByIdAndUpdate(
-        r.originalPolicyId,
-        { policyStatus: 'Renewed' },
-        { new: true }
-      );
+      const update = { policyStatus: 'Renewed' };
+      if (r.newEffectiveDate) update.effectiveDate = r.newEffectiveDate;
+      if (r.newExpiryDate)    update.expiryDate    = r.newExpiryDate;
+      const updated = await Policy.findByIdAndUpdate(r.originalPolicyId, update, { new: true });
       if (updated) results.renewed++;
     } catch (e) { results.errors.push(`Done renewal ${r._id}: ${e.message}`); }
   }
 
   // 2. Policies that are Expired AND have ANY renewal record (processed via old code)
-  //    These were renewed before we had the Renewed status — fix them now
   const expiredPoliciesWithRenewals = await Renewal.find({
     status: { $in: ['Pending', 'In Progress'] },
-  }).select('originalPolicyId clientId');
+  }).select('originalPolicyId clientId newEffectiveDate newExpiryDate');
 
   for (const r of expiredPoliciesWithRenewals) {
     try {
       const policy = await Policy.findById(r.originalPolicyId);
       if (policy && policy.policyStatus === 'Expired') {
-        // Policy expired naturally via old code path — mark it Renewed
-        await Policy.findByIdAndUpdate(r.originalPolicyId, { policyStatus: 'Renewed' });
-        // Also mark the renewal Done
+        const update = { policyStatus: 'Renewed' };
+        if (r.newEffectiveDate) update.effectiveDate = r.newEffectiveDate;
+        if (r.newExpiryDate)    update.expiryDate    = r.newExpiryDate;
+        await Policy.findByIdAndUpdate(r.originalPolicyId, update);
         await Renewal.findByIdAndUpdate(r._id, { status: 'Done' });
         results.renewed++;
       }
